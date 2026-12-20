@@ -138,12 +138,12 @@
 
     function loadNight() {
       if (!nightReady) {
-        const source = night.previousElementSibling;
-        source.srcset = source.dataset.srcset;
+        $$('source[data-srcset]', night.parentElement).forEach((source) => {
+          source.srcset = source.dataset.srcset;
+        });
         night.src = night.dataset.src;
-        nightReady = ready(night).then(async () => {
+        nightReady = ready(night).then(() => {
           night.classList.add('is-loaded');
-          if (ripple) ripple.setNightImage(await bitmap(night));
         }, () => { nightReady = null; });
       }
       return nightReady;
@@ -151,35 +151,103 @@
 
     document.addEventListener('themechange', (e) => {
       if (e.detail === 'night') loadNight();
-      if (ripple) ripple.setNight(e.detail === 'night');
+      ripple?.setNight(e.detail === 'night');
     });
     if (theme.get() === 'night') loadNight();
 
+    // Смена размера окна может сменить и выбранный браузером файл.
+    async function updateTexture(img) {
+      const current = ripple;
+      if (!current) return;
+      const src = img.currentSrc;
+      const texture = await bitmap(img);
+      try {
+        if (current !== ripple || src !== img.currentSrc) return;
+        if (img === day) current.setDayImage(texture);
+        else current.setNightImage(texture);
+      } finally { texture.close?.(); }
+    }
+    for (const img of [day, night]) img.addEventListener('load', () => updateTexture(img));
+
+    function loadRipple() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'js/ripple.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('не удалось загрузить рябь'));
+        document.head.append(script);
+      });
+    }
+
     async function start() {
-      await ready(day);
-      if (params.get('debug') === 'mask') window.PoolRipple.showMask(stage, day, WATER_MASK);
+      const debug = params.get('debug');
+      if (!calm || debug === 'mask') {
+        await loadRipple();
+        if (debug === 'mask') window.PoolRipple.showMask(stage, WATER_MASK);
+      }
       if (!calm) {
         const [baseFps] = await Promise.all([measureFps(), firstMove()]);
+        // Не создаём контекст, если за время ожидания посетитель уже ушёл к квизу.
+        await new Promise((resolve) => {
+          const io = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            io.disconnect();
+            resolve();
+          });
+          io.observe(stage);
+        });
+        const daySrc = day.currentSrc;
         const dayBitmap = await bitmap(day);
-        const nightBitmap = night.classList.contains('is-loaded') ? await bitmap(night) : null;
+        const nightBitmap = night.complete && night.naturalWidth ? night : null;
         try {
           ripple = new window.PoolRipple($('.hero__canvas', stage), {
             stage, dayImage: dayBitmap, mask: WATER_MASK, baseFps,
             night: theme.get() === 'night',
             nightImage: nightBitmap,
-            forcePacked: params.get('debug') === 'rgba8',
+            forcePacked: debug === 'rgba8',
             onFail: (reason) => { ripple = null; console.info('Рябь выключена:', reason); },
           });
-        } catch (e) {
-          console.info('Рябь недоступна, показано обычное фото:', e.message);
-        }
+          if (daySrc !== day.currentSrc) updateTexture(day);
+        } finally { dayBitmap.close?.(); }
       }
-      // Ночное фото подгружаем заранее, чтобы переключение было мгновенным
-      setTimeout(loadNight, 1500);
     }
-    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+    const launch = () => {
+      if (!day.naturalWidth) return;
+      start().catch((e) => console.info('Рябь недоступна, показано обычное фото:', e.message))
+        .finally(() => setTimeout(loadNight, 1500));
+    };
+    if (document.readyState === 'complete') launch(); else addEventListener('load', launch, { once: true });
   }
   initPool();
+
+  // Не даём браузеру скачать все нижние фото параллельно с первым экраном на медленной сети.
+  function showCard(photo) {
+    const img = $('img[data-src]', photo);
+    img.srcset = img.dataset.srcset;
+    img.src = img.dataset.src;
+    img.hidden = false;
+  }
+  const photos = $$('.card__photo');
+  if ('IntersectionObserver' in window) {
+    const cover = $('.hero__img--day');
+    const io = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        if (!isIntersecting) continue;
+        io.unobserve(target);
+        if (cover.complete || boundingClientRect.top < innerHeight) showCard(target);
+        else {
+          const finish = () => {
+            cover.removeEventListener('load', finish);
+            cover.removeEventListener('error', finish);
+            showCard(target);
+          };
+          cover.addEventListener('load', finish);
+          cover.addEventListener('error', finish);
+        }
+      }
+    }, { rootMargin: '480px' });
+    photos.forEach((photo) => io.observe(photo));
+  } else photos.forEach(showCard);
 
   /* ===================== «Сегодня расчёт получили N человек» ===================== */
 
@@ -217,7 +285,8 @@
         const to = Number(target.dataset.countTo), start = performance.now();
         const tick = (now) => {
           const t = Math.min(1, Math.max(0, (now - start) / 1200));
-          target.textContent = Math.round(to * (1 - Math.pow(1 - t, 3)));
+          const value = String(Math.round(to * (1 - Math.pow(1 - t, 3))));
+          if (target.textContent !== value) target.textContent = value;
           if (t < 1) requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);

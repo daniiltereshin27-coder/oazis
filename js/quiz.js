@@ -179,17 +179,17 @@
   const views = {
     photos: (s) => `<div class="opts opts--photos">${s.options.map((o) => option('radio', s.id, o, state[s.id] === o.id, {
       kind: 'photo',
-      body: `<span class="opt__photo"><img src="${o.img}" alt="" width="1200" height="900"></span><span class="opt__check">${icon('i-check')}</span><b>${o.value}</b><small>${o.note}</small>`,
+      body: `<span class="opt__photo"><img data-src="${o.img}" data-srcset="${o.srcset || ''}" sizes="(max-width: 768px) calc(100vw - 100px), (max-width: 1024px) 44vw, min(30vw, 390px)" decoding="async" alt="" width="1200" height="900"></span><span class="opt__check">${icon('i-check')}</span><b>${o.value}</b><small>${o.note}</small>`,
     })).join('')}</div>`,
 
     tiles: (s) => `<div class="opts opts--tiles">${s.options.map((o) => option('radio', s.id, o, state[s.id] === o.id, {
       kind: 'tile',
-      body: `${o.badge ? `<span class="opt__badge">${o.badge}</span>` : ''}<span class="opt__icon"><img src="${o.img}" alt="" width="512" height="512"></span><span class="opt__check">${icon('i-check')}</span><span class="opt__text">${o.value}</span>`,
+      body: `${o.badge ? `<span class="opt__badge">${o.badge}</span>` : ''}<span class="opt__icon"><img data-src="${o.img}" alt="" width="512" height="512"></span><span class="opt__check">${icon('i-check')}</span><span class="opt__text">${o.value}</span>`,
     })).join('')}</div>`,
 
     checks: (s) => `<div class="opts opts--checks">${s.options.map((o) => option('checkbox', s.id, o, state.extras.includes(o.id), {
       kind: 'check',
-      body: `<span class="opt__tick">${icon('i-tick')}</span><span class="opt__icon"><img src="${o.img}" alt="" width="512" height="512"></span><span class="opt__text">${o.value}</span>`,
+      body: `<span class="opt__tick">${icon('i-tick')}</span><span class="opt__icon"><img data-src="${o.img}" alt="" width="512" height="512"></span><span class="opt__text">${o.value}</span>`,
     })).join('')}</div><button class="q-skip" type="button" data-skip>${s.skip}</button>`,
 
     rows: (s) => `<div class="opts opts--rows">${s.options.map((o) => option('radio', s.id, o, state[s.id] === o.id, {
@@ -334,7 +334,7 @@
       <fieldset><legend class="vh">Подарок</legend>
         <div class="opts opts--gifts">${CFG.gifts.map((g) => option('radio', 'gift', g, state.gift === g.id, {
           kind: 'gift',
-          body: `<span class="opt__picked">${icon('i-tick')}Выбрано</span><span class="opt__icon"><img src="${g.img}" alt="" width="512" height="512"></span><span class="opt__text">${g.value}</span>`,
+          body: `<span class="opt__picked">${icon('i-tick')}Выбрано</span><span class="opt__icon"><img data-src="${g.img}" alt="" width="512" height="512"></span><span class="opt__text">${g.value}</span>`,
         })).join('')}</div>
       </fieldset>
       <fieldset><legend class="q-subtitle">Куда прислать смету?</legend>
@@ -409,7 +409,7 @@
   function swap(node, dir) {
     if (settleMove) settleMove();
     const old = el.stage.firstElementChild;
-    const before = el.stage.offsetHeight;
+    const before = old && dir && !calm ? el.stage.offsetHeight : 0;
     el.stage.append(node);
     if (!old) return;
     if (calm || !dir) { old.remove(); return; }
@@ -463,6 +463,7 @@
     if (!isQuestion) renderSummary(i === DONE);
     syncNav();
     swap(isQuestion ? questionView(i) : i === FINAL ? finalView() : doneView(), dir);
+    if (nearQuiz) loadImages();
     if (isQuestion) setHint(STEPS[i].type === 'size' ? sizeHint() : STEPS[i].hint);
   }
 
@@ -541,18 +542,45 @@
     save();
   });
 
-  // Картинки следующих шагов подгружаются, когда квиз уже близко
-  new IntersectionObserver((entries, io) => {
-    if (!entries.some((x) => x.isIntersecting)) return;
-    io.disconnect();
-    [...STEPS.flatMap((s) => s.options || []), ...CFG.gifts].forEach((o) => { if (o.img) new Image().src = o.img; });
-  }, { rootMargin: '300px' }).observe(root);
+  // При приближении показываем текущий шаг и готовим только следующий.
+  let nearQuiz = false;
+  function loadImages() {
+    for (const img of $$('img[data-src]')) {
+      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+    }
+    const next = state.step + 1;
+    const options = next === FINAL ? CFG.gifts : STEPS[next]?.options;
+    for (const option of options || []) {
+      if (!option.img || option.srcset) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = option.img;
+    }
+  }
+
+  function approachQuiz() {
+    if (nearQuiz) return;
+    nearQuiz = true;
+    $$('.person__photo img').forEach((img) => { img.src = person.photo; });
+    loadImages();
+  }
 
   const person = CFG.manager;
   const personText = { name: person.name, role: person.role, short: `${person.name}, ${person.shortRole}`, promise: CFG.final.hint };
   $$('[data-manager]').forEach((n) => { n.textContent = personText[n.dataset.manager]; });
-  $$('.person__photo img').forEach((img) => { if (img.getAttribute('src') !== person.photo) img.src = person.photo; });
 
   restore();
   show(0);
+  document.querySelector('a[href="#quiz"]')?.addEventListener('click', approachQuiz, { once: true });
+  root.addEventListener('focusin', approachQuiz, { once: true });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.some((entry) => entry.isIntersecting);
+      root.classList.toggle('is-distant', !visible);
+      if (visible) approachQuiz();
+    }, { rootMargin: '600px' });
+    observer.observe(root);
+  } else approachQuiz();
 })();

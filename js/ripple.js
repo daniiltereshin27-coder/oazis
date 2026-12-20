@@ -87,7 +87,7 @@
     varying vec2 vUv;
     uniform sampler2D uSim, uMask, uDay, uNightTex;
     uniform vec2 uCell, uGrid, uPhotoScale, uPhotoOffset, uAspect;
-    uniform float uNight, uRefraction, uSlope, uShineSlope;
+    uniform float uDayScale, uNight, uRefraction, uSlope, uShineSlope;
     float cellH(vec2 uv) { return decode(texture2D(uSim, uv)).x; }
     float height(vec2 uv) {
       #ifdef LINEAR
@@ -111,7 +111,9 @@
         n = normalize(vec3(-grad * uShineSlope, 1.));
         off *= m * texture2D(uMask, photo + off).r;  // не затягиваем бортик в воду
       }
-      vec3 day = texture2D(uDay, photo + off).rgb;
+      vec2 dayUV = photo + off;
+      dayUV.x = (dayUV.x - .76) * uDayScale + .76;
+      vec3 day = texture2D(uDay, dayUV).rgb;
       vec3 night = texture2D(uNightTex, photo + off).rgb;
       vec3 color = mix(day, night, uNight);
       vec3 light = normalize(vec3(-.42, -.46, .78));
@@ -119,6 +121,11 @@
       color += shine * mix(vec3(1.), vec3(.45, .95, 1.), uNight);
       gl_FragColor = vec4(color, 1.);
     }`;
+
+  // Координаты маски и ночного кадра всегда относятся к полному фото 16:9.
+  // Дневной кадр на узких телефонах обрезан относительно фокуса 76%.
+  const aspect = 16 / 9;
+  const dayScale = (img) => aspect * (img.naturalHeight || img.height) / (img.naturalWidth || img.width);
 
   function coverTransform(w, h, imgW, imgH, focusX) {
     // Аналог object-fit: cover + object-position: focusX 50%
@@ -152,8 +159,7 @@
       this.canvas = canvas;
       this.stage = options.stage || canvas.parentElement;
       this.mask = options.mask;
-      this.imgW = options.dayImage.naturalWidth || options.dayImage.width;
-      this.imgH = options.dayImage.naturalHeight || options.dayImage.height;
+      this.dayScale = dayScale(options.dayImage);
       // Если сам браузер ограничивает частоту (экономия заряда), порог ниже: рябь тут ни при чём
       this.minFps = Math.min(CFG.minFps, (options.baseFps || 60) * 0.7);
       this.onFail = options.onFail || function () {};
@@ -185,15 +191,23 @@
 
       this.resize();
       this.listen();
-      this.scheduleIdleDrop();
-      this.start();
+      this.toggle();
       canvas.classList.add('is-live');
     }
 
     /* ---------- Публичные методы ---------- */
 
+    setDayImage(img) {
+      if (this.dead) return;
+      this.gl.deleteTexture(this.tDay);
+      this.dayScale = dayScale(img);
+      this.tDay = this.imageTexture(img);
+      if (!this.hasNight) this.tNight = this.tDay;
+    }
+
     setNightImage(img) {
       if (this.dead) return;
+      if (this.hasNight) this.gl.deleteTexture(this.tNight);
       this.tNight = this.imageTexture(img);
       if (!this.hasNight) {
         this.hasNight = true;
@@ -306,7 +320,7 @@
     }
 
     rasterMask() {
-      const w = 768, h = Math.round((w * this.imgH) / this.imgW);
+      const w = 768, h = Math.round(w / aspect);
       const sharp = document.createElement('canvas');
       sharp.width = w; sharp.height = h;
       const ctx = sharp.getContext('2d');
@@ -336,7 +350,7 @@
       this.canvas.width = cw;
       this.canvas.height = ch;
       this.w = w; this.h = h;
-      this.cover = coverTransform(w, h, this.imgW, this.imgH, readFocus(this.stage));
+      this.cover = coverTransform(w, h, aspect, 1, readFocus(this.stage));
 
       const k = CFG.simSize / Math.min(w, h);
       this.gw = Math.round(w * k);
@@ -421,12 +435,14 @@
 
     start() {
       if (this.raf || this.dead) return;
+      this.scheduleIdleDrop();
       this.prev = 0;
       this.debt = 0;
       this.raf = requestAnimationFrame((t) => this.frame(t));
     }
 
     stop() {
+      clearTimeout(this.idleTimer);
       cancelAnimationFrame(this.raf);
       this.raf = 0;
     }
@@ -451,7 +467,8 @@
       }
 
       if (this.sim) {
-        for (const d of this.drops.splice(0)) this.drawDrop(d);
+        for (const d of this.drops) this.drawDrop(d);
+        this.drops.length = 0;
         // Скорость волн не зависит от частоты экрана
         this.debt = Math.min(this.debt + (dt * CFG.stepsPerSecond) / 1000, 4);
         while (this.debt >= 0.99) { this.drawStep(); this.debt -= 1; }
@@ -515,7 +532,8 @@
       const gl = this.gl, c = this.cover;
       const u = this.use(this.pRender, { uSim: this.sim[0].tex, uMask: this.tMask, uDay: this.tDay, uNightTex: this.tNight });
       if (u.uGrid) gl.uniform2f(u.uGrid, this.gw, this.gh);
-      gl.uniform2f(u.uAspect, 1, this.imgW / this.imgH);
+      gl.uniform2f(u.uAspect, 1, aspect);
+      gl.uniform1f(u.uDayScale, this.dayScale);
       gl.uniform1f(u.uNight, this.night);
       gl.uniform1f(u.uRefraction, CFG.refraction);
       gl.uniform1f(u.uSlope, CFG.slope);
@@ -527,14 +545,14 @@
 
     /* ---------- Отладка маски: ?debug=mask ---------- */
 
-    static showMask(stage, image, mask) {
+    static showMask(stage, mask) {
       const layer = document.createElement('canvas');
       layer.className = 'hero__mask-debug';
       stage.prepend(layer);
       stage.querySelector('.hero__photo').after(layer);
       const draw = () => {
         const w = (layer.width = stage.clientWidth), h = (layer.height = stage.clientHeight);
-        const c = coverTransform(w, h, image.naturalWidth, image.naturalHeight, readFocus(stage));
+        const c = coverTransform(w, h, aspect, 1, readFocus(stage));
         const map = (x, y) => [((x - c.ox) / c.sx) * w, ((y - c.oy) / c.sy) * h];
         const ctx = layer.getContext('2d');
         tracePolygon(ctx, mask, map);

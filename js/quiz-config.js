@@ -22,9 +22,11 @@ window.QUIZ_CONFIG = {
       progress: 20,
       hint: 'Уличный — сезонный, крытый — круглый год',
       options: [
-        { id: 'outdoor', value: 'На улице', note: 'сезонный, дешевле', img: 'img/quiz/q1-outdoor.webp', icon: 'i-outdoor' },
+        { id: 'outdoor', value: 'На улице', note: 'сезонный, дешевле', img: 'img/quiz/q1-outdoor.webp',
+          srcset: 'img/variants/q1-outdoor-480.webp 480w, img/variants/q1-outdoor-832.webp 832w, img/quiz/q1-outdoor.webp 1200w', icon: 'i-outdoor' },
         // indoor: true — вокруг схемы бассейна рисуются стены
-        { id: 'indoor', value: 'В помещении', note: 'круглый год', img: 'img/quiz/q1-indoor.webp', icon: 'i-house', indoor: true },
+        { id: 'indoor', value: 'В помещении', note: 'круглый год', img: 'img/quiz/q1-indoor.webp',
+          srcset: 'img/variants/q1-indoor-480.webp 480w, img/variants/q1-indoor-832.webp 832w, img/quiz/q1-indoor.webp 1200w', icon: 'i-house', indoor: true },
       ],
     },
     {

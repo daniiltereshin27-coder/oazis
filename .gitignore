@@ -13,3 +13,9 @@ assets-manifest.json
 /ТЗ-*.md
 /НАЧНИ-ЗДЕСЬ.md
 /ЗАМЕТКИ.md
+
+# Локальные замеры, резервные копии и сборка
+/.local/
+/dist/
+/QA/performance/
+/releases/oasis-optimized-*.zip

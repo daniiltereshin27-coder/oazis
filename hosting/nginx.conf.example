@@ -1,0 +1,12 @@
+# Фрагмент для server. Сверить с существующими location на хостинге.
+gzip on;
+gzip_vary on;
+gzip_min_length 1024;
+gzip_types text/css application/javascript text/javascript image/svg+xml;
+etag on;
+location ~* \.(html|css|js)$ {
+    expires -1;
+}
+location ~* \.(woff2|webp|jpg)$ {
+    expires 1d;
+}

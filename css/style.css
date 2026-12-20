@@ -371,6 +371,7 @@ body, .header, .logo__name, .header__tagline, .header__phone, .header__hours,
 .size__scheme p { font-size: 17px; text-align: center; }
 .scheme { width: 100%; height: auto; }
 .scheme__waves { animation: scheme-waves 14s linear infinite; }
+.quiz.is-distant .scheme__waves, .quiz.is-distant .person .person__photo::after { animation-play-state: paused; }
 @keyframes scheme-waves { to { transform: translate(60px, 60px); } }
 .scheme__dims path { stroke: var(--quiz-dims); }
 .scheme__dims text { fill: var(--text-body); font-size: 14px; }

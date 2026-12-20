@@ -5,9 +5,14 @@
   "scripts": {
     "assets": "node scripts/fetch-assets.mjs",
     "images": "node scripts/convert-images.mjs",
-    "start": "npx serve ."
+    "start": "npx serve .",
+    "build": "node scripts/build.mjs",
+    "variants": "node scripts/variants.mjs",
+    "postassets": "npm run variants",
+    "postimages": "npm run variants"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "sharp": "^0.35.6"
   }
 }
