@@ -1,0 +1,338 @@
+(function () {
+  'use strict';
+
+  const root = document.documentElement;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const params = new URLSearchParams(location.search);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /*
+   * Контур воды на фото: доли ширины и высоты кадра, по часовой стрелке от верхнего угла.
+   * Проверить и поправить: открыть страницу с ?debug=mask, клик по фото пишет координаты в консоль.
+   */
+  const WATER_MASK = [
+    [0.7480, 0.1290],
+    [1.0000, 0.6680],
+    [1.0000, 0.6800],
+    [0.7350, 1.0000],
+    [0.6560, 1.0000],
+    [0.4640, 0.4150],
+  ];
+
+  /* ===================== Отправка заявок ===================== */
+
+  /**
+   * Единая точка отправки всех форм сайта.
+   * TODO: подключить CRM или почту. Пока данные только выводятся в консоль и никуда не уходят.
+   * Чтобы форма показала ошибку отправки, функция должна выбросить исключение.
+   */
+  async function submitLead(data) {
+    const utm = {};
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      if (params.has(key)) utm[key] = params.get(key);
+    }
+    const lead = { ...data, utm, referrer: document.referrer, time: new Date().toISOString() };
+    console.log('[заявка — заглушка]', lead);
+    return lead;
+  }
+
+  /* ===================== Телефон ===================== */
+
+  // Возвращает до 10 цифр номера без кода страны
+  function phoneDigits(value) {
+    const d = value.replace(/\D/g, '');
+    // Вставлен номер без кода страны, например 8422445598
+    if (d.length === 10 && !value.includes('+')) return d;
+    return d.replace(/^[78]/, '').slice(0, 10);
+  }
+
+  function formatPhone(d) {
+    let s = '+7 (' + d.slice(0, 3);
+    if (d.length >= 3) s += ') ' + d.slice(3, 6);
+    if (d.length > 6) s += '-' + d.slice(6, 8);
+    if (d.length > 8) s += '-' + d.slice(8, 10);
+    return s;
+  }
+
+  function attachPhoneMask(input) {
+    let prev = '';
+    input.addEventListener('input', (e) => {
+      const caret = input.selectionStart;
+      let digits = phoneDigits(input.value);
+      // Стёрли скобку, пробел или дефис — убираем и цифру перед ними, иначе курсор застрянет
+      if (e.inputType === 'deleteContentBackward' && digits && digits === prev && caret === input.value.length) {
+        digits = digits.slice(0, -1);
+      }
+      const atEnd = caret === input.value.length;
+      const before = phoneDigits(input.value.slice(0, caret)).length;
+      const erasing = (e.inputType || '').startsWith('delete');
+      if (digits) input.value = formatPhone(digits);
+      else if (erasing) input.value = '';
+      else input.value = /\d/.test(input.value) ? '+7 (' : input.value.trim().slice(0, 1).replace(/[^+]/, '');
+      prev = digits;
+      if (!atEnd && input.value) {
+        let pos = 4, seen = 0;
+        while (seen < before && pos < input.value.length) if (/\d/.test(input.value[pos++])) seen++;
+        input.setSelectionRange(pos, pos);
+      }
+      input.removeAttribute('aria-invalid');
+    });
+  }
+
+  /* ===================== Тема День / Ночь ===================== */
+
+  const theme = {
+    get: () => (root.dataset.theme === 'night' ? 'night' : 'day'),
+    set(value) {
+      root.dataset.theme = value;
+      try { localStorage.setItem('oasis-theme', value); } catch (e) { /* хранилище закрыто */ }
+      theme.sync();
+      document.dispatchEvent(new CustomEvent('themechange', { detail: value }));
+    },
+    sync() {
+      const value = theme.get();
+      $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === value)));
+      const hint = $('.theme-switch__hint');
+      hint.textContent = hint.dataset[value];
+      $('meta[name="theme-color"]').content = value === 'night' ? '#0B1C3A' : '#FFFFFF';
+    },
+  };
+  $$('[data-theme-set]').forEach((b) => b.addEventListener('click', () => theme.set(b.dataset.themeSet)));
+  theme.sync();
+
+  /* ===================== Фото бассейна и рябь ===================== */
+
+  function initPool() {
+    const stage = $('#pool-stage');
+    const day = $('.hero__img--day', stage);
+    const night = $('.hero__img--night', stage);
+    let ripple = null, nightReady = null;
+
+    const ready = (img) => (img.complete && img.naturalWidth ? Promise.resolve(img)
+      : new Promise((ok, fail) => { img.addEventListener('load', () => ok(img), { once: true }); img.addEventListener('error', fail, { once: true }); }));
+
+    // Декодирование вне основного потока, чтобы страница не подтормаживала
+    const bitmap = (img) => (window.createImageBitmap ? createImageBitmap(img).catch(() => img) : Promise.resolve(img));
+    // Рябь включается при первом движении мыши или касании, а без них — через 3 с после загрузки:
+    // запуск WebGL на холодной видеокарте не должен задерживать показ страницы
+    const firstMove = () => new Promise((ok) => {
+      const events = ['pointermove', 'pointerdown', 'keydown'];
+      const go = () => { clearTimeout(timer); events.forEach((t) => removeEventListener(t, go)); ok(); };
+      const timer = setTimeout(go, 3000);
+      events.forEach((t) => addEventListener(t, go, { passive: true }));
+    });
+
+    // Частота кадров страницы без ряби (медиана), с ней сравнивается скорость после запуска
+    const measureFps = () => new Promise((ok) => {
+      const gaps = [];
+      let prev = 0;
+      const tick = (t) => {
+        if (prev) gaps.push(t - prev);
+        prev = t;
+        if (gaps.length < 15) return requestAnimationFrame(tick);
+        ok(1000 / gaps.sort((a, b) => a - b)[7]);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    function loadNight() {
+      if (!nightReady) {
+        const source = night.previousElementSibling;
+        source.srcset = source.dataset.srcset;
+        night.src = night.dataset.src;
+        nightReady = ready(night).then(async () => {
+          night.classList.add('is-loaded');
+          if (ripple) ripple.setNightImage(await bitmap(night));
+        }, () => { nightReady = null; });
+      }
+      return nightReady;
+    }
+
+    document.addEventListener('themechange', (e) => {
+      if (e.detail === 'night') loadNight();
+      if (ripple) ripple.setNight(e.detail === 'night');
+    });
+    if (theme.get() === 'night') loadNight();
+
+    async function start() {
+      await ready(day);
+      if (params.get('debug') === 'mask') window.PoolRipple.showMask(stage, day, WATER_MASK);
+      if (!calm) {
+        const [baseFps] = await Promise.all([measureFps(), firstMove()]);
+        const dayBitmap = await bitmap(day);
+        const nightBitmap = night.classList.contains('is-loaded') ? await bitmap(night) : null;
+        try {
+          ripple = new window.PoolRipple($('.hero__canvas', stage), {
+            stage, dayImage: dayBitmap, mask: WATER_MASK, baseFps,
+            night: theme.get() === 'night',
+            nightImage: nightBitmap,
+            forcePacked: params.get('debug') === 'rgba8',
+            onFail: (reason) => { ripple = null; console.info('Рябь выключена:', reason); },
+          });
+        } catch (e) {
+          console.info('Рябь недоступна, показано обычное фото:', e.message);
+        }
+      }
+      // Ночное фото подгружаем заранее, чтобы переключение было мгновенным
+      setTimeout(loadNight, 1500);
+    }
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  }
+  initPool();
+
+  /* ===================== «Сегодня расчёт получили N человек» ===================== */
+
+  // Число досчитывается от 1 до data-count, когда строка появилась на экране
+  const people = (n) => (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'человека' : 'человек');
+  const counter = $('[data-count]');
+  const showCount = (n) => { $('b', counter).textContent = n; $('span', counter).textContent = people(n); };
+  const countTo = Number(counter.dataset.count);
+  showCount(countTo);
+  if (!calm && 'IntersectionObserver' in window) {
+    showCount(1);
+    new IntersectionObserver((entries, io) => {
+      if (!entries.some((x) => x.isIntersecting)) return;
+      io.disconnect();
+      const pause = Math.min(260, 2600 / countTo);
+      let n = 1;
+      const step = () => {
+        if (n >= countTo) return;
+        showCount(++n);
+        $('b', counter).animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: Math.min(200, pause), easing: 'ease-out' });
+        // К концу счёт замедляется
+        setTimeout(step, pause * (1 + n / countTo));
+      };
+      setTimeout(step, 700);
+    }, { threshold: 1 }).observe(counter);
+  }
+
+  /* ===================== Счётчики в преимуществах ===================== */
+
+  if (!calm && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        io.unobserve(target);
+        const to = Number(target.dataset.countTo), start = performance.now();
+        const tick = (now) => {
+          const t = Math.min(1, Math.max(0, (now - start) / 1200));
+          target.textContent = Math.round(to * (1 - Math.pow(1 - t, 3)));
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }, { threshold: 0.6 });
+    $$('[data-count-to]').forEach((el) => io.observe(el));
+  }
+
+  /* ===================== Модалки и формы ===================== */
+
+  function openModal(name) {
+    const dialog = $('#modal-' + name);
+    $('form', dialog).hidden = false;
+    $('.modal__done', dialog).hidden = true;
+    dialog.showModal();
+  }
+  document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-open]');
+    if (opener) openModal(opener.dataset.open);
+    if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
+    // Заглушки ссылок не должны прокручивать страницу вверх
+    if (e.target.closest('a[href="#"]')) e.preventDefault();
+  });
+  $$('.modal').forEach((dialog) => {
+    let pressedOutside = false;
+    const outside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+    dialog.addEventListener('click', (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+  });
+
+  const MAX_FILES = 5, MAX_SIZE = 30 * 1024 * 1024;
+
+  function attachFiles(form, showError) {
+    const input = $('input[type="file"]', form);
+    if (!input) return { get: () => undefined, clear() {} };
+    const list = $('.files__list', form);
+    let files = [];
+    const render = () => {
+      list.replaceChildren(...files.map((file, i) => {
+        const li = document.createElement('li'), name = document.createElement('span'), del = document.createElement('button');
+        name.textContent = file.name;
+        del.type = 'button';
+        del.setAttribute('aria-label', 'Убрать файл ' + file.name);
+        del.innerHTML = '<svg aria-hidden="true"><use href="#i-close"/></svg>';
+        del.onclick = () => { files.splice(i, 1); render(); showError(''); };
+        li.append(name, del);
+        return li;
+      }));
+    };
+    input.addEventListener('change', () => {
+      let error = '';
+      for (const file of input.files) {
+        if (file.size > MAX_SIZE) error = `Файл «${file.name}» больше 30 МБ`;
+        else if (files.length >= MAX_FILES) error = 'Можно прикрепить до 5 файлов';
+        else files.push(file);
+      }
+      input.value = '';
+      render();
+      showError(error);
+    });
+    return { get: () => files.slice(), clear() { files = []; render(); } };
+  }
+
+  $$('.form').forEach((form) => {
+    const errorBox = $('.form__error', form);
+    const showError = (text, input) => {
+      errorBox.textContent = text;
+      if (text) errorBox.scrollIntoView({ block: 'nearest' });
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+    };
+    const files = attachFiles(form, showError);
+    form.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); if (e.target.type !== 'file') showError(''); });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { name, phone, channel, consent } = form.elements;
+      const attached = files.get();
+      if (attached && !attached.length) return showError('Прикрепите файл со сметой', $('input[type="file"]', form));
+      const checks = [
+        [name, name.value.trim() !== '', 'Укажите имя'],
+        [phone, phoneDigits(phone.value).length === 10, 'Укажите телефон полностью — 10 цифр после +7'],
+      ];
+      checks.sort((a, b) => (a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      for (const [input, ok, text] of checks) if (!ok) return showError(text, input);
+      if (!consent.checked) return showError('Нужно согласие на обработку данных', consent);
+
+      const button = $('[type="submit"]', form);
+      button.disabled = true;
+      try {
+        await submitLead({
+          source: form.dataset.source,
+          name: name.value.trim(),
+          phone: '+7' + phoneDigits(phone.value),
+          channel: channel.value,
+          consent: true,
+          ...(attached && { files: attached }),
+        });
+        form.reset();
+        files.clear();
+        form.hidden = true;
+        const done = $('.modal__done', form.parentElement);
+        done.hidden = false;
+        done.focus();
+      } catch (err) {
+        showError('Не удалось отправить. Позвоните нам: +7 (8422) 44-55-98');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+  $$('[data-phone]').forEach(attachPhoneMask);
+
+  // Общие функции для следующих блоков
+  window.Oasis = { submitLead, phoneDigits, formatPhone, attachPhoneMask, openModal, theme };
+})();

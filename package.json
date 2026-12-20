@@ -1,0 +1,13 @@
+{
+  "name": "oasis-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/fetch-assets.mjs",
+    "images": "node scripts/convert-images.mjs",
+    "start": "npx serve ."
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

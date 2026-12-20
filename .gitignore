@@ -1,0 +1,15 @@
+node_modules/
+.claude/
+
+# Исходники картинок: на сайте используются только WebP
+img/_src/
+img/*.png
+img/adv-*.jpg
+assets-manifest.json
+
+# Рабочие материалы
+/макеты/
+/скриншоты/
+/ТЗ-*.md
+/НАЧНИ-ЗДЕСЬ.md
+/ЗАМЕТКИ.md
