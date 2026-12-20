@@ -25,7 +25,7 @@
   /**
    * Единая точка отправки всех форм сайта.
    * TODO: подключить CRM или почту. Пока данные только выводятся в консоль и никуда не уходят.
-   * Чтобы форма показала ошибку отправки, функция должна выбросить исключение.
+   * После подтверждения приёма вернуть { ok: true }, при ошибке выбросить исключение.
    */
   async function submitLead(data) {
     const utm = {};
@@ -34,7 +34,41 @@
     }
     const lead = { ...data, utm, referrer: document.referrer, time: new Date().toISOString() };
     console.log('[заявка — заглушка]', lead);
-    return lead;
+    return { demo: true };
+  }
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const demoNotice = 'Демо-режим. Заявка не отправлена. Для связи позвоните по номеру +7 (8422) 44-55-98.';
+
+  async function submitWithStatus(button, data) {
+    const controls = $$('input:enabled, button:enabled', button.form);
+    const status = document.createElement('span');
+    status.className = 'btn__status';
+    status.setAttribute('role', 'status');
+    button.append(status);
+    const setStatus = (state, label) => {
+      button.dataset.status = state;
+      button.setAttribute('aria-label', label);
+      status.textContent = label;
+    };
+    controls.forEach((control) => { control.disabled = true; });
+    button.form.classList.add('is-submitting');
+    setStatus('pending', 'Обработка…');
+    try {
+      // Минимальная длительность исключает вспышку индикатора при быстром ответе.
+      const [result] = await Promise.all([window.Oasis.submitLead(data), wait(400)]);
+      if (result?.demo === true) return false;
+      if (result?.ok !== true) throw new Error('Нет подтверждения приёма заявки');
+      setStatus('success', 'Отправлено');
+      await wait(650);
+      return true;
+    } finally {
+      button.form.classList.remove('is-submitting');
+      status.remove();
+      delete button.dataset.status;
+      button.removeAttribute('aria-label');
+      controls.forEach((control) => { control.disabled = false; });
+    }
   }
 
   /* ===================== Телефон ===================== */
@@ -100,6 +134,19 @@
   };
   $$('[data-theme-set]').forEach((b) => b.addEventListener('click', () => theme.set(b.dataset.themeSet)));
   theme.sync();
+
+  // Разные пороги исключают дрожание панели при небольших движениях прокрутки.
+  const header = $('.header');
+  let floating = false;
+  function syncHeader() {
+    const next = window.scrollY > (floating ? 12 : 48);
+    if (next === floating) return;
+    floating = next;
+    header.classList.toggle('is-floating', floating);
+  }
+  window.addEventListener('scroll', syncHeader, { passive: true });
+  window.addEventListener('pageshow', syncHeader);
+  syncHeader();
 
   /* ===================== Фото бассейна и рябь ===================== */
 
@@ -355,33 +402,35 @@
 
   $$('.form').forEach((form) => {
     const errorBox = $('.form__error', form);
+    const done = $('.modal__done', form.parentElement);
+    const message = $('p', done);
+    const successMessage = message.textContent;
     const showError = (text, input) => {
       errorBox.textContent = text;
       if (text) errorBox.scrollIntoView({ block: 'nearest' });
       if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
     };
     const files = attachFiles(form, showError);
-    form.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); if (e.target.type !== 'file') showError(''); });
+    form.addEventListener('input', (e) => {
+      // Переключение мессенджера не исправляет ошибку в другом поле.
+      if (e.target.name === 'channel') return;
+      e.target.removeAttribute('aria-invalid');
+      if (e.target.type !== 'file') showError('');
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const { name, phone, channel, consent } = form.elements;
+      const button = $('[type="submit"]', form);
+      if (button.disabled) return;
+      const { phone, channel, consent } = form.elements;
       const attached = files.get();
       if (attached && !attached.length) return showError('Прикрепите файл со сметой', $('input[type="file"]', form));
-      const checks = [
-        [name, name.value.trim() !== '', 'Укажите имя'],
-        [phone, phoneDigits(phone.value).length === 10, 'Укажите телефон полностью — 10 цифр после +7'],
-      ];
-      checks.sort((a, b) => (a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      for (const [input, ok, text] of checks) if (!ok) return showError(text, input);
+      if (phoneDigits(phone.value).length !== 10) return showError('Укажите телефон полностью — 10 цифр после +7', phone);
       if (!consent.checked) return showError('Нужно согласие на обработку данных', consent);
 
-      const button = $('[type="submit"]', form);
-      button.disabled = true;
       try {
-        await submitLead({
+        const sent = await submitWithStatus(button, {
           source: form.dataset.source,
-          name: name.value.trim(),
           phone: '+7' + phoneDigits(phone.value),
           channel: channel.value,
           consent: true,
@@ -390,18 +439,18 @@
         form.reset();
         files.clear();
         form.hidden = true;
-        const done = $('.modal__done', form.parentElement);
+        showError('');
+        $('svg', done).toggleAttribute('hidden', !sent);
+        message.textContent = sent ? successMessage : demoNotice;
         done.hidden = false;
         done.focus();
       } catch (err) {
         showError('Не удалось отправить. Позвоните нам: +7 (8422) 44-55-98');
-      } finally {
-        button.disabled = false;
       }
     });
   });
   $$('[data-phone]').forEach(attachPhoneMask);
 
   // Общие функции для следующих блоков
-  window.Oasis = { submitLead, phoneDigits, formatPhone, attachPhoneMask, openModal, theme };
+  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, theme };
 })();

@@ -3,7 +3,7 @@
   'use strict';
 
   const CFG = window.QUIZ_CONFIG;
-  const { submitLead, phoneDigits, attachPhoneMask, theme } = window.Oasis;
+  const { submitWithStatus, demoNotice, phoneDigits, attachPhoneMask, theme } = window.Oasis;
   const root = document.querySelector('#quiz');
   const $ = (sel, el = root) => el.querySelector(sel);
   const $$ = (sel, el = root) => [...el.querySelectorAll(sel)];
@@ -359,6 +359,7 @@
     return node;
   }
 
+  let leadSent = false;
   function doneView() {
     const gift = CFG.gifts.find((g) => g.id === state.gift), channel = CFG.channels.find((c) => c.id === state.channel);
     const node = html(`<div class="q-step q-done" data-view="done">
@@ -368,6 +369,12 @@
       <p class="q-done__gift">${icon('i-gift')}<span>${CFG.thanks.gift.replace('{подарок}', `<b>${gift.value}</b>`)}</span></p>
       <button class="btn btn--outline" type="button">${CFG.thanks.button}</button>
     </div>`);
+    if (!leadSent) {
+      $('.q-done__check', node).remove();
+      $('.q-done__gift', node).remove();
+      $('.q-title', node).textContent = 'Опрос завершён';
+      $('p', node).textContent = demoNotice;
+    }
     $('button', node).addEventListener('click', () => scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }));
     return node;
   }
@@ -381,9 +388,16 @@
     if (text === currentHint) return;
     currentHint = text;
     clearTimeout(hintTimer);
-    if (calm) { el.bubble.textContent = text; return; }
-    el.bubble.innerHTML = '<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>';
-    hintTimer = setTimeout(() => { el.bubble.textContent = text; }, 600);
+    // Сразу резервируем место под текст, чтобы появление подсказки не сдвигало ответы.
+    el.bubble.textContent = text;
+    if (calm) return;
+    el.bubble.classList.add('is-typing');
+    const dots = html('<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>');
+    el.bubble.append(dots);
+    hintTimer = setTimeout(() => {
+      dots.remove();
+      el.bubble.classList.remove('is-typing');
+    }, 600);
   }
 
   function renderSummary(locked) {
@@ -473,8 +487,10 @@
     show(dir);
     el.live.textContent = step < FINAL ? `Вопрос ${step + 1} из ${STEPS.length}. Готово: ${STEPS[step].progress}%` : step === FINAL ? CFG.final.badge : '';
     $('.q-step:not(.is-leaving) .q-title').focus({ preventScroll: true });
-    // Верх блока ушёл за экран — возвращаем его
-    if (el.grid.getBoundingClientRect().top < 0) el.grid.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    // Возвращаем начало шага в видимую область под закреплённой шапкой.
+    if (el.grid.getBoundingClientRect().top < document.querySelector('.header').getBoundingClientRect().bottom) {
+      el.grid.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }
   }
 
   function next() {
@@ -495,15 +511,16 @@
 
   async function send() {
     const node = $('.q-final'), phone = $('[name="phone"]', node), error = $('.q-error', node), button = $('[type="submit"]', node);
+    if (button.disabled) return;
     if (phoneDigits(phone.value).length !== 10) {
       error.textContent = 'Укажите телефон полностью — 10 цифр после +7';
       phone.setAttribute('aria-invalid', 'true');
       phone.focus();
       return;
     }
-    button.disabled = true;
+    el.summary.inert = true;
     try {
-      await submitLead({
+      leadSent = await submitWithStatus(button, {
         source: 'quiz',
         answers: {
           place: optionOf(stepById('place'), state.place).value,
@@ -520,10 +537,12 @@
       });
     } catch (e) {
       error.textContent = 'Не удалось отправить. Позвоните нам: +7 (8422) 44-55-98';
-      button.disabled = false;
       return;
+    } finally {
+      el.summary.inert = false;
     }
-    goal('quiz_lead');
+    error.textContent = '';
+    if (leadSent) goal('quiz_lead');
     go(DONE, 1);
     try { sessionStorage.removeItem(STORE); } catch (e) { /* хранилище закрыто */ }
   }
