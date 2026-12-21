@@ -10,3 +10,6 @@ location ~* \.(html|css|js)$ {
 location ~* \.(woff2|webp|jpg)$ {
     expires 1d;
 }
+location = /privacy {
+    try_files /privacy.html =404;
+}

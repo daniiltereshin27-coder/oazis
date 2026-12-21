@@ -3,7 +3,7 @@
   'use strict';
 
   const CFG = window.QUIZ_CONFIG;
-  const { submitWithStatus, demoNotice, phoneDigits, attachPhoneMask, theme } = window.Oasis;
+  const { submitWithStatus, demoNotice, phoneDigits, attachPhoneMask, theme, goal: sendGoal } = window.Oasis;
   const root = document.querySelector('#quiz');
   const $ = (sel, el = root) => el.querySelector(sel);
   const $$ = (sel, el = root) => [...el.querySelectorAll(sel)];
@@ -21,7 +21,7 @@
     percent: $('.quiz__percent'), bar: $('.quiz__bar'), dots: $$('.quiz__bar i'),
     back: $('.quiz__back'), next: $('.quiz__next'), nextText: $('.quiz__next span'),
     helper: $('.quiz__helper'), gets: $('.quiz__gets'), summary: $('.quiz__summary'),
-    bubble: $('.quiz__helper .bubble__text'), live: $('.quiz__live'), grid: $('.quiz__grid'), aside: $('.quiz__aside'),
+    bubble: $('.quiz__helper .bubble__text'), bubbleBox: $('.quiz__helper .bubble'), swap: $('.bubble__swap'), live: $('.quiz__live'), grid: $('.quiz__grid'), aside: $('.quiz__aside'),
   };
 
   const num = (v) => String(v).replace('.', ',');
@@ -40,7 +40,8 @@
     step: 0,
     place: null, material: null, when: null,
     length: sizeStep.length, width: sizeStep.width,
-    extras: [], extrasTouched: false,
+    extras: [],       // в порядке отметки: последний нужен для подсказки
+    extrasTouched: false,
     gift: CFG.gifts[0].id,
     channel: (CFG.channels.find((c) => c.default) || CFG.channels[0]).id,
     editing: false,   // вопрос открыт из сводки: после ответа вернуться к контактам
@@ -56,7 +57,7 @@
     if (!old || typeof old !== 'object') return;
     const known = (list, id) => list.some((x) => x.id === id);
     for (const id of ['place', 'material', 'when']) if (known(stepById(id).options, old[id])) state[id] = old[id];
-    for (const id of ['length', 'width']) if (Number.isFinite(old[id])) state[id] = clamp(old[id], sizeStep.min, sizeStep.max);
+    for (const id of ['length', 'width']) if (Number.isFinite(old[id])) state[id] = clamp(old[id], ...sizeStep.limits[id]);
     if (Array.isArray(old.extras)) state.extras = old.extras.filter((id) => known(extrasStep.options, id));
     if (known(CFG.gifts, old.gift)) state.gift = old.gift;
     if (known(CFG.channels, old.channel)) state.channel = old.channel;
@@ -72,14 +73,17 @@
   function goal(name) {
     if (state.reached.includes(name)) return;
     state.reached.push(name);
-    if (CFG.COUNTER_ID) window.ym?.(CFG.COUNTER_ID, 'reachGoal', name);
+    sendGoal(name);
   }
 
   const optionOf = (step, id) => step.options.find((o) => o.id === id);
   const answered = (step) => step.type === 'size' || step.type === 'checks' || !!state[step.id];
 
+  // Для сводки и заявки — в том же порядке, что на экране
+  const pickedExtras = () => extrasStep.options.filter((o) => state.extras.includes(o.id));
+
   function extrasSummary() {
-    const names = state.extras.map((id) => optionOf(extrasStep, id)).map((o) => o.summary || o.value);
+    const names = pickedExtras().map((o) => o.summary || o.value);
     return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n)).join(' + ') : extrasStep.empty;
   }
 
@@ -202,11 +206,11 @@
         <div class="slider" data-key="${key}">
           <label for="q-${key}">${label}</label>
           <div class="slider__track"><output for="q-${key}"></output>
-            <input id="q-${key}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${state[key]}"></div>
-          <div class="slider__ends" aria-hidden="true"><span>${s.min} м</span><span>${s.max} м</span></div>
+            <input id="q-${key}" type="range" min="${s.limits[key][0]}" max="${s.limits[key][1]}" step="${s.step}" value="${state[key]}"></div>
+          <div class="slider__ends" aria-hidden="true"><span>${s.limits[key][0]} м</span><span>${s.limits[key][1]} м</span></div>
         </div>`;
       return `<div class="size">
-        <div class="size__sliders">${slider('length', 'Длина')}${slider('width', 'Ширина')}</div>
+        <div class="size__sliders">${slider('length', 'Длина')}${slider('width', 'Ширина')}<button class="size__more" type="button" data-open="callback">${s.more}</button></div>
         <div class="size__scheme"><div data-scheme></div><p>Площадь воды: <span data-area></span> м²</p></div>
         <div class="size__chips">${s.chips.map((c, i) => `<button class="chip" type="button" data-chip="${i}" aria-pressed="false">${num(c.length)}×${num(c.width)} ${c.text}</button>`).join('')}</div>
       </div>`;
@@ -230,7 +234,9 @@
   function bindOptions(node, s) {
     node.addEventListener('change', (e) => {
       if (s.type === 'checks') {
-        state.extras = $$('input:checked', node).map((i) => i.value);
+        const { value, checked } = e.target;
+        state.extras = state.extras.filter((id) => id !== value);
+        if (checked) state.extras.push(value);
         state.extrasTouched = true;
       } else {
         state[s.id] = e.target.value;
@@ -238,6 +244,7 @@
       goal('quiz_start');
       save();
       syncNav();
+      updateHint();
     });
     if (s.type === 'checks') {
       $('[data-skip]', node).addEventListener('click', () => {
@@ -247,15 +254,7 @@
         goal('quiz_start');
         next();
       });
-      return;
     }
-    // Клик мышью или касанием сам ведёт дальше. Выбор стрелками с клавиатуры — нет, там нужна «Далее».
-    node.addEventListener('click', (e) => {
-      const label = e.target.closest('.opt');
-      if (!label || e.target.matches('input')) return;
-      const from = state.step;
-      setTimeout(() => { if (state.step === from && !moving && answered(s)) next(); }, 350);
-    });
   }
 
   function bindSize(node, s) {
@@ -267,7 +266,8 @@
     const paint = (shown, smooth) => {
       for (const k of keys) {
         const box = inputs[k].closest('.slider');
-        box.style.setProperty('--p', (shown[k] - s.min) / (s.max - s.min));
+        const [min, max] = s.limits[k];
+        box.style.setProperty('--p', (shown[k] - min) / (max - min));
         $('output', box).textContent = num(Math.round(shown[k] * 2) / 2) + ' м';
         inputs[k].setAttribute('aria-valuetext', num(state[k]) + ' м');
       }
@@ -277,7 +277,6 @@
         const c = s.chips[i];
         chip.setAttribute('aria-pressed', String(c.length === state.length && c.width === state.width));
       });
-      setHint(sizeHint());
     };
 
     const settle = () => {
@@ -296,18 +295,18 @@
       goal('quiz_start');
       save();
       paint(state, true);
+      updateHint(300);
     });
 
-    node.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-chip]');
-      if (!chip) return;
+    // Плавно передвигает оба ползунка к новым значениям
+    const moveTo = (length, width) => {
       const from = Object.fromEntries(keys.map((k) => [k, Number(inputs[k].value)]));
       settle();
-      const c = s.chips[chip.dataset.chip];
-      state.length = c.length;
-      state.width = c.width;
+      state.length = length;
+      state.width = width;
       goal('quiz_start');
       save();
+      updateHint();
       if (calm) { settle(); paint(state, false); return; }
       const start = performance.now();
       keys.forEach((k) => { inputs[k].step = 'any'; });
@@ -318,12 +317,20 @@
         if (t < 1 && node.isConnected) raf = requestAnimationFrame(tick); else settle();
       };
       raf = requestAnimationFrame(tick);
+    };
+
+    node.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-chip]');
+      if (chip) moveTo(s.chips[chip.dataset.chip].length, s.chips[chip.dataset.chip].width);
     });
+    el.swap.onclick = () => {
+      moveTo(state.width, state.length);
+      // Кнопка исчезает, поэтому фокус переносим на ползунок
+      inputs.length.focus({ preventScroll: true });
+    };
 
     paint(state, false);
   }
-
-  const sizeHint = () => sizeStep.hints.find((h) => state.length <= h.upTo).text;
 
   function finalView() {
     const f = CFG.final;
@@ -343,11 +350,11 @@
         })).join('')}</div>
       </fieldset>
       <div class="q-send">
-        <div class="q-phone">${icon('i-phone')}<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" aria-label="Телефон" aria-describedby="q-phone-error"></div>
+        <div class="q-phone">${icon('i-phone')}<input class="ym-disable-keys" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" aria-label="Телефон" aria-describedby="q-phone-error"></div>
         <button class="btn btn--primary" type="submit">${f.button} ${icon('i-arrow')}</button>
         <p class="q-error" id="q-phone-error" role="alert"></p>
       </div>
-      <p class="q-legal">Без спама. Нажимая кнопку, вы соглашаетесь с <a href="/privacy" target="_blank" data-todo="страница политики">политикой конфиденциальности</a></p>
+      <p class="q-legal">Без спама. Нажимая кнопку, вы соглашаетесь с <a href="/privacy" target="_blank">политикой конфиденциальности</a></p>
     </div>`);
     node.addEventListener('change', (e) => {
       if (e.target.name === 'gift' || e.target.name === 'channel') { state[e.target.name] = e.target.value; save(); }
@@ -381,15 +388,53 @@
 
   /* ===================== Правая колонка ===================== */
 
-  let hintTimer = 0, currentHint = '';
+  let hintTimer = 0, hintDelay = 0, currentHint = '';
 
-  function setHint(hint) {
-    const text = hint.replace(/(\d) м(?![а-яё])/g, '$1\u00A0м');   // число и «м» не разрываются
+  function answers() {
+    const { place, length, width, material, extras, when } = state;
+    return { place, length, width, material, extras: extras.slice(), when, area: length * width, lastExtra: extras[extras.length - 1] };
+  }
+
+  function hintText(text, a) {
+    return (typeof text === 'function' ? text(a) : text)
+      .replaceAll('{L}', num(a.length)).replaceAll('{W}', num(a.width))
+      .replace(/(\d) м(?![а-яё])/g, '$1\u00A0м');   // число и «м» не разрываются
+  }
+
+  // Подсказка к текущему вопросу; delay — подождать, пока ползунок остановится
+  function updateHint(delay = 0) {
+    clearTimeout(hintDelay);
+    if (delay) { hintDelay = setTimeout(updateHint, delay); return; }
+    const s = STEPS[state.step];
+    if (!s) return;
+    const a = answers(), rule = s.hintRules?.find((r) => r.when(a));
+    setHint(hintText(rule ? rule.text : s.hint, a), !!rule?.swap);
+  }
+
+  // Высота облачка — по самой длинной подсказке вопроса, чтобы ответы не сдвигались под пальцем
+  function reserveHint() {
+    const s = STEPS[state.step];
+    if (!s) return;
+    const a = answers(), probe = el.bubbleBox.cloneNode(true);
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = `position:absolute;visibility:hidden;box-sizing:border-box;min-height:0;flex:none;width:${el.bubbleBox.offsetWidth}px`;
+    el.helper.append(probe);
+    const text = $('.bubble__text', probe), swap = $('.bubble__swap', probe);
+    const heights = [{ text: s.hint }, ...(s.hintRules || [])].map((r) => {
+      text.textContent = hintText(r.text, a);
+      swap.hidden = !r.swap;
+      return probe.offsetHeight;
+    });
+    probe.remove();
+    el.bubbleBox.style.minHeight = Math.max(...heights) + 'px';
+  }
+
+  function setHint(text, swap) {
     if (text === currentHint) return;
     currentHint = text;
     clearTimeout(hintTimer);
-    // Сразу резервируем место под текст, чтобы появление подсказки не сдвигало ответы.
     el.bubble.textContent = text;
+    el.swap.hidden = !swap || !calm;
     if (calm) return;
     el.bubble.classList.add('is-typing');
     const dots = html('<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>');
@@ -397,10 +442,18 @@
     hintTimer = setTimeout(() => {
       dots.remove();
       el.bubble.classList.remove('is-typing');
+      el.swap.hidden = !swap;
     }, 600);
   }
 
+  function finalHint() {
+    const o = optionOf(stepById('material'), state.material);
+    const material = o.id === 'help' ? CFG.final.hintNoMaterial : o.value.toLowerCase();
+    return hintText(CFG.final.hint, answers()).replace('{материал}', material);
+  }
+
   function renderSummary(locked) {
+    $('[data-manager="promise"]').textContent = finalHint();
     const place = optionOf(stepById('place'), state.place);
     const text = {
       place: place.value,
@@ -478,7 +531,7 @@
     syncNav();
     swap(isQuestion ? questionView(i) : i === FINAL ? finalView() : doneView(), dir);
     if (nearQuiz) loadImages();
-    if (isQuestion) setHint(STEPS[i].type === 'size' ? sizeHint() : STEPS[i].hint);
+    if (isQuestion) { reserveHint(); updateHint(); }
   }
 
   function go(step, dir) {
@@ -528,7 +581,7 @@
           width: state.width,
           area: Math.round(state.length * state.width * 100) / 100,
           material: optionOf(stepById('material'), state.material).value,
-          extras: state.extras.map((id) => optionOf(extrasStep, id).value),
+          extras: pickedExtras().map((o) => o.value),
           when: optionOf(stepById('when'), state.when).value,
         },
         gift: CFG.gifts.find((g) => g.id === state.gift).value,
@@ -559,6 +612,7 @@
     applyNightDefault();
     $$('input[name="extras"]').forEach((i) => { i.checked = state.extras.includes(i.value); });
     save();
+    updateHint();
   });
 
   // При приближении показываем текущий шаг и готовим только следующий.
@@ -587,12 +641,14 @@
   }
 
   const person = CFG.manager;
-  const personText = { name: person.name, role: person.role, short: `${person.name}, ${person.shortRole}`, promise: CFG.final.hint };
-  $$('[data-manager]').forEach((n) => { n.textContent = personText[n.dataset.manager]; });
+  const personText = { name: person.name, role: person.role, short: `${person.name}, ${person.shortRole}` };
+  $$('[data-manager]').forEach((n) => { n.textContent = personText[n.dataset.manager] ?? ''; });
 
   restore();
   show(0);
-  document.querySelector('a[href="#quiz"]')?.addEventListener('click', approachQuiz, { once: true });
+  addEventListener('resize', reserveHint);
+  document.fonts?.ready.then(reserveHint);
+  document.addEventListener('click', (e) => { if (e.target.closest('a[href="#quiz"]')) approachQuiz(); });
   root.addEventListener('focusin', approachQuiz, { once: true });
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {

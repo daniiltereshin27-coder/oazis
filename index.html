@@ -10,9 +10,12 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Бассейн под ключ в Ульяновске — расчёт стоимости | Оазис">
   <meta property="og:description" content="Рассчитаем стоимость бассейна под ключ с точностью до рубля. Фиксированная смета, гарантия 5 лет, 257 бассейнов за прошлый год. Ульяновск и Поволжье.">
-  <!-- TODO: после выбора домена указать абсолютный адрес картинки и og:url -->
-  <meta property="og:image" content="img/og.jpg">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300BBCC'/%3E%3Cpath d='M5 13c5-6 9-4 12-2s6 2 10-2M5 22c5-6 9-4 12-2s6 2 10-2' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta property="og:url" content="https://freebankcard.ru/">
+  <meta property="og:image" content="https://freebankcard.ru/img/og.jpg">
+  <link rel="canonical" href="https://freebankcard.ru/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script>
     // Тема ставится до первой отрисовки, чтобы ночью не мигал белый фон
     try { if (localStorage.getItem('oasis-theme') === 'night') document.documentElement.dataset.theme = 'night'; } catch (e) {}
@@ -21,8 +24,10 @@
   <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/variants/hero-day-portrait.webp" as="image" media="(max-width: 430px) and (max-aspect-ratio: 11/20)" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
-  <script src="js/main.js" defer></script>
   <script src="js/quiz-config.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/faq-config.js" defer></script>
+  <script src="js/faq.js" defer></script>
   <script src="js/quiz.js" defer></script>
 </head>
 <body>
@@ -163,6 +168,7 @@
 
     <div class="wrap wrap--wide hero__grid">
       <div class="hero__text">
+        <p class="hero__badge"><svg aria-hidden="true"><use href="#i-logo"/></svg>257 бассейнов за прошлый год</p>
         <h1 id="hero-title">
           <span>Рассчитаем стоимость</span>
           <span><mark>бассейна под ключ</mark></span>
@@ -172,15 +178,15 @@
         <ul class="checks">
           <li><svg aria-hidden="true"><use href="#i-check"/></svg>Фиксированная смета&nbsp;— без скрытых доплат</li>
           <li><svg aria-hidden="true"><use href="#i-check"/></svg>Гарантия 5 лет на все работы</li>
-          <li><svg aria-hidden="true"><use href="#i-check"/></svg>257 бассейнов построили за прошлый год</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Один подрядчик: от&nbsp;котлована до&nbsp;ежегодного запуска и&nbsp;обслуживания</li>
         </ul>
       </div>
 
       <div class="offer">
         <p class="offer__title">Получите смету по оптовым ценам на материалы</p>
         <a class="btn btn--primary btn--shimmer offer__btn" href="#quiz">Получить расчёт стоимости <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <!-- TODO: data-count — заглушка, подставить реальное число за сегодня -->
-        <p class="offer__note"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-count="9">Сегодня расчёт получили <b>9</b> <span>человек</span></span></p>
+        <!-- Число заявок за сегодня подставляется с сервера, см. LEADS_API в js/quiz-config.js -->
+        <p class="offer__note"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-leads>Смету пришлём в&nbsp;течение рабочего дня</span></p>
       </div>
     </div>
   </section>
@@ -223,7 +229,7 @@
 
       <div class="facts">
         <ul class="facts__list">
-          <li><span class="facts__icon"><svg aria-hidden="true"><use href="#i-plan"/></svg></span><span><b>Полный цикл</b><small>проект, стройка, сервис и&nbsp;химия</small></span></li>
+          <li><span class="facts__icon"><svg aria-hidden="true"><use href="#i-plan"/></svg></span><span><b>Строим и обслуживаем сами</b><small>проект, стройка, запуск, сервис и&nbsp;химия</small></span></li>
           <li><span class="facts__icon"><svg aria-hidden="true"><use href="#i-medal"/></svg></span><span><b>Гарантия 5 лет</b><small>на все работы по договору</small></span></li>
           <li><span class="facts__icon"><svg aria-hidden="true"><use href="#i-map"/></svg></span><span><b>Ульяновск и Поволжье</b><small>выезжаем на объект</small></span></li>
         </ul>
@@ -266,7 +272,7 @@
               <span class="person__photo"><img decoding="async" width="512" height="512" loading="lazy" alt=""></span>
               <p><b data-manager="name">Елена</b><small data-manager="role">менеджер по&nbsp;работе с&nbsp;клиентами</small></p>
             </div>
-            <div class="bubble"><p class="bubble__text" aria-live="polite"></p></div>
+            <div class="bubble"><p class="bubble__text" aria-live="polite"></p><button class="bubble__swap" type="button" hidden>Поменять</button></div>
           </div>
           <div class="quiz__gets">
             <p class="gets__title">После ответов вы получите:</p>
@@ -283,7 +289,7 @@
             <ul class="summary__list"></ul>
             <div class="summary__person">
               <span class="person__photo"><img decoding="async" width="512" height="512" loading="lazy" alt=""></span>
-              <div><b data-manager="short">Елена, менеджер</b><p class="bubble bubble--side" data-manager="promise">Пришлём смету в&nbsp;течение рабочего дня</p></div>
+              <div><b data-manager="short">Елена, менеджер</b><p class="bubble bubble--side" data-manager="promise"></p></div>
             </div>
           </div>
         </aside>
@@ -291,7 +297,20 @@
     </div>
   </section>
 
-  <!-- Новые секции добавлять сюда, после #quiz -->
+  <!-- ===== Блок 4. Вопросы и ответы. Тексты — js/faq-config.js ===== -->
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <h2 class="h2" id="faq-title">Отвечаем на&nbsp;частые вопросы</h2>
+      <div class="faq__list"></div>
+      <div class="faq__more">
+        <p>Не нашли ответа?</p>
+        <a class="btn btn--primary" href="https://wa.me/79510950616" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Спросить в WhatsApp</a>
+        <button class="btn btn--outline" type="button" data-open="callback"><svg aria-hidden="true"><use href="#i-phone"/></svg>Заказать звонок</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Новые секции добавлять сюда, после #faq -->
 
 </main>
 
@@ -332,18 +351,30 @@
     <p>© 2014–2026 Компания «Оазис»</p>
     <p>Сайт носит исключительно информационный характер и&nbsp;не&nbsp;является публичной офертой, определяемой положениями ГК&nbsp;РФ.</p>
     <p>
-      <a href="/privacy" target="_blank" data-todo="страница политики">Политика обработки персональных данных</a><br>
+      <a href="/privacy" target="_blank">Политика обработки персональных данных</a><br>
       Сделано в <a href="https://allerhand.ru/" target="_blank" rel="noopener">Allerhand</a>
     </p>
   </div>
 </footer>
+
+<!-- ===== Закреплённая панель на телефоне ===== -->
+<div class="callbar">
+  <a class="btn btn--primary" href="#quiz">Рассчитать стоимость</a>
+  <a class="callbar__phone" href="tel:+78422445598" aria-label="Позвонить: +7 (8422) 44-55-98"><svg aria-hidden="true"><use href="#i-phone"/></svg></a>
+</div>
+
+<!-- ===== Уведомление о cookie ===== -->
+<div class="cookie" role="region" aria-label="Уведомление о cookie" hidden>
+  <p>Мы используем cookie для работы сайта и&nbsp;аналитики. <a href="/privacy" target="_blank">Подробнее</a></p>
+  <button type="button">Понятно</button>
+</div>
 
 <!-- ===== Модалка «Заказать звонок» ===== -->
 <dialog class="modal" id="modal-callback" aria-labelledby="callback-title">
   <button class="modal__close" type="button" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   <form class="form" data-source="callback" novalidate>
     <h2 class="modal__title" tabindex="-1" autofocus id="callback-title">Заказать звонок</h2>
-    <label class="field"><span>Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
+    <label class="field"><span>Телефон</span><input class="ym-disable-keys" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
     <fieldset class="choice">
       <legend>Как с вами связаться</legend>
       <label><input type="radio" name="channel" value="Позвонить" checked><span><svg aria-hidden="true"><use href="#i-phone"/></svg>Позвонить</span></label>
@@ -351,7 +382,7 @@
       <label><input type="radio" name="channel" value="WhatsApp"><span><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span></label>
       <label><input type="radio" name="channel" value="MAX"><span><svg aria-hidden="true"><use href="#i-max"/></svg>MAX</span></label>
     </fieldset>
-    <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на <a href="/privacy" target="_blank" data-todo="страница политики">обработку персональных данных</a></span></label>
+    <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на <a href="/privacy" target="_blank">обработку персональных данных</a></span></label>
     <p class="form__error" role="alert"></p>
     <button class="btn btn--primary" type="submit">Перезвоните мне</button>
   </form>
@@ -368,7 +399,7 @@
     <h2 class="modal__title" tabindex="-1" autofocus id="compare-title">Пришлите смету — сравним</h2>
     <div class="files">
       <label class="files__drop"><input type="file" name="files" multiple><svg aria-hidden="true"><use href="#i-clip"/></svg><span><b>Прикрепить файлы</b><small>до 5 файлов, до 30 МБ каждый</small></span></label>
-      <ul class="files__list"></ul>
+      <ul class="files__list ym-hide-content"></ul>
     </div>
     <fieldset class="choice">
       <legend>Куда прислать ответ</legend>
@@ -377,8 +408,8 @@
       <label><input type="radio" name="channel" value="MAX"><span><svg aria-hidden="true"><use href="#i-max"/></svg>MAX</span></label>
       <label><input type="radio" name="channel" value="Звонок"><span><svg aria-hidden="true"><use href="#i-phone"/></svg>Звонок</span></label>
     </fieldset>
-    <label class="field"><span>Телефон</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
-    <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на <a href="/privacy" target="_blank" data-todo="страница политики">обработку персональных данных</a></span></label>
+    <label class="field"><span>Телефон</span><input class="ym-disable-keys" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
+    <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на <a href="/privacy" target="_blank">обработку персональных данных</a></span></label>
     <p class="form__error" role="alert"></p>
     <button class="btn btn--primary" type="submit">Получить расчёт</button>
   </form>

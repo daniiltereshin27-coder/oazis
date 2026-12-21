@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  const CFG = window.QUIZ_CONFIG;
   const root = document.documentElement;
   const $ = (sel, el = document) => el.querySelector(sel);
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -19,6 +20,34 @@
     [0.6560, 1.0000],
     [0.4640, 0.4150],
   ];
+
+  /* ===================== Яндекс Метрика ===================== */
+
+  const counterOn = !!CFG.COUNTER_ID && location.hostname.replace(/^www\./, '') === CFG.COUNTER_HOST;
+  if (counterOn) {
+    // Очередь принимает цели сразу, сам скрипт загружается после страницы
+    window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
+    window.ym.l = Date.now();
+    window.ym(CFG.COUNTER_ID, 'init', { webvisor: true, clickmap: true, trackLinks: true, accurateTrackBounce: true });
+    const load = () => {
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://mc.yandex.ru/metrika/tag.js';
+      document.head.append(script);
+    };
+    if (document.readyState === 'complete') load(); else addEventListener('load', load, { once: true });
+  }
+
+  function goal(name, data) {
+    if (counterOn) window.ym(CFG.COUNTER_ID, 'reachGoal', name, data);
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    if (link.protocol === 'tel:') goal('click_phone');
+    else if (['t.me', 'wa.me', 'max.ru'].includes(link.hostname)) goal('click_messenger');
+  });
 
   /* ===================== Отправка заявок ===================== */
 
@@ -298,29 +327,57 @@
 
   /* ===================== «Сегодня расчёт получили N человек» ===================== */
 
-  // Число досчитывается от 1 до data-count, когда строка появилась на экране
   const people = (n) => (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'человека' : 'человек');
-  const counter = $('[data-count]');
-  const showCount = (n) => { $('b', counter).textContent = n; $('span', counter).textContent = people(n); };
-  const countTo = Number(counter.dataset.count);
-  showCount(countTo);
-  if (!calm && 'IntersectionObserver' in window) {
+
+  // Число заявок приходит с сервера. Меньше трёх или сервер не ответил — остаётся запасная строка из разметки.
+  async function showLeadsToday() {
+    const response = await fetch(CFG.LEADS_API, { cache: 'no-store' });
+    const { count } = response.ok ? await response.json() : {};
+    if (!Number.isInteger(count) || count < 3) return;
+    const counter = $('[data-leads]');
+    counter.innerHTML = 'Сегодня расчёт получили <b></b> <span></span>';
+    const showCount = (n) => { $('b', counter).textContent = n; $('span', counter).textContent = people(n); };
+    showCount(count);
+    if (calm || !('IntersectionObserver' in window)) return;
     showCount(1);
+    // Число досчитывается от 1, когда строка появилась на экране
     new IntersectionObserver((entries, io) => {
       if (!entries.some((x) => x.isIntersecting)) return;
       io.disconnect();
-      const pause = Math.min(260, 2600 / countTo);
+      const pause = Math.min(260, 2600 / count);
       let n = 1;
       const step = () => {
-        if (n >= countTo) return;
+        if (n >= count) return;
         showCount(++n);
         $('b', counter).animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: Math.min(200, pause), easing: 'ease-out' });
         // К концу счёт замедляется
-        setTimeout(step, pause * (1 + n / countTo));
+        setTimeout(step, pause * (1 + n / count));
       };
       setTimeout(step, 700);
     }, { threshold: 1 }).observe(counter);
   }
+  if (CFG.LEADS_API) showLeadsToday().catch(() => { /* остаётся запасная строка */ });
+
+  /* ===================== Панель на телефоне и cookie ===================== */
+
+  if ('IntersectionObserver' in window) {
+    const seen = new Map();
+    const io = new IntersectionObserver((entries) => {
+      for (const x of entries) seen.set(x.target, x.isIntersecting);
+      root.classList.toggle('has-callbar', ![...seen.values()].includes(true));
+      root.classList.toggle('in-quiz', !!seen.get($('#quiz')));
+    }, { rootMargin: '-100px 0px 0px' });   // полоса под шапкой не считается
+    for (const sel of ['.offer__btn', '#quiz', '.footer']) io.observe($(sel));
+  }
+
+  const cookie = $('.cookie'), COOKIE_KEY = 'oasis-cookie';
+  let cookieSeen = false;
+  try { cookieSeen = localStorage.getItem(COOKIE_KEY) === 'ok'; } catch (e) { /* хранилище закрыто */ }
+  cookie.hidden = cookieSeen;
+  $('button', cookie).addEventListener('click', () => {
+    cookie.hidden = true;
+    try { localStorage.setItem(COOKIE_KEY, 'ok'); } catch (e) { /* хранилище закрыто */ }
+  });
 
   /* ===================== Счётчики в преимуществах ===================== */
 
@@ -436,6 +493,7 @@
           consent: true,
           ...(attached && { files: attached }),
         });
+        if (sent) goal(form.dataset.source === 'compare' ? 'smeta_lead' : 'callback_lead');
         form.reset();
         files.clear();
         form.hidden = true;
@@ -452,5 +510,5 @@
   $$('[data-phone]').forEach(attachPhoneMask);
 
   // Общие функции для следующих блоков
-  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, theme };
+  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, theme, goal };
 })();
