@@ -8,8 +8,12 @@ await mkdir('dist/js', { recursive: true });
 for (const dir of ['fonts', 'img']) {
   await cp(dir, 'dist/' + dir, {
     recursive: true,
-    filter: path => basename(path) !== '_src' &&
-      (!extname(path) || /\.(woff2|webp)$/.test(path) || path === 'fonts/OFL.txt' || path === 'img/og.jpg'),
+    filter: source => {
+      // Windows отдаёт пути с обратными слешами.
+      const path = source.replaceAll('\\', '/');
+      return basename(path) !== '_src' &&
+        (!extname(path) || /\.(woff2|webp)$/.test(path) || path === 'fonts/OFL.txt' || path === 'img/og.jpg');
+    },
   });
 }
 const css = await readFile('css/style.css', 'utf8');
