@@ -287,10 +287,16 @@
         } finally { dayBitmap.close?.(); }
       }
     }
+    // На медленной связи (VPN, слабый мобильный интернет) ночное фото грузим, только когда к нему тянутся
+    let slowNetwork = false;
+    const nightButton = $('[data-theme-set="night"]');
+    for (const type of ['pointerenter', 'focus']) nightButton.addEventListener(type, loadNight, { once: true });
     const launch = () => {
+      const net = navigator.connection;
+      slowNetwork = performance.now() > 2500 || !!net && (net.saveData || net.rtt >= 200 || net.effectiveType !== '4g');
       if (!day.naturalWidth) return;
       start().catch((e) => console.info('Рябь недоступна, показано обычное фото:', e.message))
-        .finally(() => setTimeout(loadNight, 1500));
+        .finally(() => { if (!slowNetwork) setTimeout(loadNight, 1500); });
     };
     if (document.readyState === 'complete') launch(); else addEventListener('load', launch, { once: true });
   }

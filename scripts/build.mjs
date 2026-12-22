@@ -1,5 +1,6 @@
 // У одностраничного сайта весь минифицированный CSS помещается в ~9 КБ с Brotli.
 import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
 import { extname, basename } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -13,7 +14,7 @@ for (const dir of ['fonts', 'img']) {
       // Windows отдаёт пути с обратными слешами.
       const path = source.replaceAll('\\', '/');
       return basename(path) !== '_src' &&
-        (!extname(path) || /\.(woff2|webp)$/.test(path) || path === 'fonts/OFL.txt' || path === 'img/og.jpg');
+        (!extname(path) || /\.(woff2|webp|avif)$/.test(path) || path === 'fonts/OFL.txt' || path === 'img/og.jpg');
     },
   });
 }
@@ -21,10 +22,20 @@ const css = await readFile('css/style.css', 'utf8');
 const style = await transform(css.replaceAll('../fonts/', 'fonts/'), { ...options, loader: 'css' });
 const page = async (file) => (await readFile(file, 'utf8')).replace('<link rel="stylesheet" href="css/style.css">', () => '<style>' + style.code + '</style>')
   .replace(/<!--[^]*?-->/g, '').replace(/\n[ \t]+/g, '\n');
-for (const file of await readdir('js')) {
-  if (!file.endsWith('.js')) continue;
-  const source = await readFile('js/' + file, 'utf8');
-  const { code } = await transform(source, options);
+
+// Хостинг хранит скрипты в кеше браузера неделю. Версия в адресе меняется вместе с содержимым,
+// поэтому новая страница никогда не запустится со старым скриптом.
+const versions = {};
+const versioned = (text) => text.replace(/js\/([\w-]+\.js)(?=["'`])/g, (path, file) => {
+  if (!versions[file]) throw new Error('Нет версии для ' + path);
+  return path + '?v=' + versions[file];
+});
+const scripts = (await readdir('js')).filter((file) => file.endsWith('.js'));
+// main.js сам подключает ripple.js, поэтому обрабатывается последним
+for (const file of scripts.sort((a, b) => (a === 'main.js') - (b === 'main.js'))) {
+  let { code } = await transform(await readFile('js/' + file, 'utf8'), options);
+  if (file === 'main.js') code = versioned(code);
+  versions[file] = createHash('sha256').update(code).digest('hex').slice(0, 8);
   await writeFile('dist/js/' + file, code);
 }
 
@@ -32,7 +43,7 @@ for (const file of await readdir('js')) {
 const sandbox = { window: {} };
 for (const file of ['faq-config.js', 'faq.js']) runInNewContext(await readFile('js/' + file, 'utf8'), sandbox);
 const { html: faq, schema } = sandbox.window.FAQ;
-const index = await page('index.html');
+const index = versioned(await page('index.html'));
 if (!index.includes('<div class="faq__list"></div>')) throw new Error('В index.html нет места для вопросов: .faq__list');
 await writeFile('dist/index.html', index
   .replace('<div class="faq__list"></div>', () => '<div class="faq__list">' + faq + '</div>')

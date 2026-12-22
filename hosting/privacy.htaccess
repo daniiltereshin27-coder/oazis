@@ -1,6 +1,14 @@
-# Страница /privacy без расширения. Сборка кладёт этот файл в dist/.htaccess.
+# Адрес /privacy без расширения, свежая версия страниц и тип AVIF. Сборка кладёт этот файл в dist/.htaccess.
 # Если на хостинге уже есть .htaccess, добавьте правила в него, а не заменяйте файл.
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^privacy/?$ privacy.html [L]
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+AddType image/avif .avif
 </IfModule>

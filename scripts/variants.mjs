@@ -19,7 +19,16 @@ for (const [file, widths] of [
 // На узком экране видна только часть фотографии. Сохраняем масштаб и точку фокуса
 // из .hero__stage (76%). Для ряби оставляем запас по обе стороны от видимой области.
 const width = 750;
-await sharp('img/hero/hero-day-2400.webp')
+const portrait = sharp('img/hero/hero-day-2400.webp')
   .extract({ left: Math.round((2400 - 2 * width) * 0.76), top: 0, width: 2 * width, height: 1350 })
-  .resize(width)
-  .webp({ quality: 82, effort: 6 }).toFile('img/variants/hero-day-portrait.webp');
+  .resize(width);
+await portrait.clone().webp({ quality: 82, effort: 6 }).toFile('img/variants/hero-day-portrait.webp');
+
+// Главное фото — самый тяжёлый файл страницы. AVIF вдвое легче, WebP остаётся для старых браузеров.
+const avif = { quality: 50, effort: 6 };
+await portrait.clone().avif(avif).toFile('img/variants/hero-day-portrait.avif');
+for (const name of ['hero-day', 'hero-night']) {
+  for (const size of [1200, 1680, 2400]) {
+    await sharp(`img/hero/${name}-2400.webp`).resize(size).avif(avif).toFile(`img/variants/${name}-${size}.avif`);
+  }
+}

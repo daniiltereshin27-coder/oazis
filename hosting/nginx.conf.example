@@ -7,7 +7,7 @@ etag on;
 location ~* \.(html|css|js)$ {
     expires -1;
 }
-location ~* \.(woff2|webp|jpg)$ {
+location ~* \.(woff2|webp|avif|jpg)$ {
     expires 1d;
 }
 location = /privacy {
