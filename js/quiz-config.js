@@ -39,7 +39,7 @@ window.QUIZ_CONFIG = {
         { when: (a) => a.place === 'indoor', text: 'Для бассейна в доме важны вентиляция и осушение воздуха — инженер учтёт их в смете' },
       ],
       options: [
-        { id: 'outdoor', value: 'На улице', note: 'сезонный, дешевле', img: 'img/quiz/q1-outdoor.webp',
+        { id: 'outdoor', value: 'На улице', note: 'сезонный', img: 'img/quiz/q1-outdoor.webp',
           srcset: 'img/variants/q1-outdoor-480.webp 480w, img/variants/q1-outdoor-832.webp 832w, img/quiz/q1-outdoor.webp 1200w', icon: 'i-outdoor' },
         // indoor: true — вокруг схемы бассейна рисуются стены
         { id: 'indoor', value: 'В помещении', note: 'круглый год', img: 'img/quiz/q1-indoor.webp',

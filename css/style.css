@@ -821,21 +821,26 @@ fieldset + fieldset { margin-top: 20px; }
   .summary__scheme { max-width: 340px; margin-inline: auto; }
   .q-done__gift { padding: 12px 14px; font-size: 17px; }
 }
+@media (min-width: 769px) and (max-width: 860px) {
+  .header .socials { gap: 8px; }
+  .header .socials svg { width: 34px; height: 34px; }
+  .header__contacts { margin-inline: 14px; padding-left: 14px; }
+}
 @media (max-width: 768px) {
   html { --header-height: 69px; }
   .logo__wave { width: 36px; height: 23px; }
   .logo__name { font-size: 23px; }
   .header__contacts { display: none; }
   .socials { gap: 10px; }
-  .header__right { --icon-size: 38px; gap: 4px; }
+  .header__right { --icon-size: 38px; --hit: 44px; gap: 4px; }
   .header .socials { gap: inherit; }
   /* Круги меньше области нажатия, соседние кнопки не перекрываются. */
   .header .socials a, .header .header__call {
-    display: grid; place-items: center; width: 44px; height: 44px;
+    display: grid; place-items: center; width: var(--hit); height: 44px;
     padding: 0; border: 0; border-radius: 0; background: transparent;
   }
   .header .header__call { box-shadow: none; }
-  .header__call::after { inset: calc((44px - var(--icon-size)) / 2); border-radius: 50%; }
+  .header__call::after { inset: calc((44px - var(--icon-size)) / 2) calc((var(--hit) - var(--icon-size)) / 2); border-radius: 50%; }
   .header__right :focus-visible { outline-offset: -1px; }
   .header__right svg { width: var(--icon-size); height: var(--icon-size); }
   .header__call span { display: none; }
@@ -910,12 +915,15 @@ fieldset + fieldset { margin-top: 20px; }
   .modal { padding: 28px 20px 22px; }
   .choice span { padding-inline: 10px; font-size: 14.5px; }
 }
+@media (max-width: 430px) {
+  .header__right { --icon-size: 34px; --hit: 40px; gap: 0; }
+}
 @media (max-width: 389px) {
   .header { --panel-gutter: 4px; }
   .header__row { width: calc(100% - 24px); }
 }
 @media (max-width: 374px) {
-  .header__right { --icon-size: 32px; gap: 0; }
+  .header__right { --icon-size: 30px; --hit: 36px; }
   .quiz > .wrap, .hero__grid > .offer { width: calc(100% - 28px); }
   .theme-switch { right: 10px; gap: 6px; padding-right: 8px; }
   .theme-switch button { padding-inline: 8px; }
@@ -929,6 +937,7 @@ fieldset + fieldset { margin-top: 20px; }
   .field input { min-width: 0; }
 }
 @media (max-width: 335px) {
+  .header__right { --icon-size: 28px; --hit: 33px; }
   .header .logo { gap: 6px; }
   .header .logo__wave { width: 30px; height: 19px; }
   .header .logo__name { font-size: 20px; }
