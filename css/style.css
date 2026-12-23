@@ -431,10 +431,10 @@ legend .q-title { padding-block: 12px 22px; }
 .opt--tile .opt__text { display: grid; flex: 1; place-items: center; margin-top: 6px; }
 .opt__badge { position: absolute; z-index: 1; top: -13px; left: 50%; padding: 2px 11px 3px; border-radius: 7px; background: #007A87; color: #fff; font-size: 14.5px; font-weight: 500; transform: translateX(-50%); }
 
-.opts--checks { grid-template-columns: repeat(5, 1fr); gap: 14px; }
-.opt--check .opt__box { padding: 44px 8px 18px; background: var(--quiz-plain); }
-.opt--check .opt__icon { width: min(104px, 86%); aspect-ratio: 1; }
-.opt--check .opt__text { margin-top: 12px; font-size: 16px; }
+.opts--checks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.opt--check .opt__box { padding: 14px 8px; background: var(--quiz-plain); }
+.opt--check .opt__icon { width: 92px; aspect-ratio: 1; }
+.opt--check .opt__text { margin-top: 8px; font-size: 17px; }
 .opt__tick { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--quiz-control); border-radius: 6px; color: transparent; transition: background-color .2s, border-color .2s, color .2s; }
 .opt__tick svg { width: 18px; height: 18px; }
 .opt input:checked + .opt__box .opt__tick { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -793,7 +793,8 @@ fieldset + fieldset { margin-top: 20px; }
   .opt--tile .opt__box { min-height: 148px; padding: 12px 8px; }
   .opt__text { font-size: 16.5px; }
   .opt--check .opt__box { padding: 34px 8px 14px; }
-  .opt--check .opt__text { margin-top: 8px; }
+  .opt--check .opt__icon { width: min(104px, 86%); }
+  .opt--check .opt__text { font-size: 16px; }
   .opt--row .opt__box { padding: 10px 14px; }
 
   .size { grid-template-columns: minmax(0, 1fr); gap: 14px; }
