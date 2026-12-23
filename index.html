@@ -52,6 +52,7 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 7.5h18V12H3zM4.5 12h15v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1zM12 7.5v14M12 7.5C9 7.5 7 6.6 7 4.7 7 2 11 1.9 12 7.5ZM12 7.5c3 0 5-.9 5-2.8 0-2.7-4-2.8-5 2.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-8.3 8.2a5 5 0 0 1-7.1-7.1l8.7-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.5a1.7 1.7 0 0 1-2.4-2.4l7.6-7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8zM14 2.5V8h5.5M8.5 12.5h7M8.5 16.5h5"/></g></symbol>
@@ -306,6 +307,91 @@
     </div>
   </section>
 
+  <!-- ===== Наши работы. Объекты и цифры — с оазис73.рф ===== -->
+  <section class="works" id="works" aria-labelledby="works-title">
+    <div class="wrap">
+      <h2 class="h2" id="works-title">Наши работы</h2>
+      <p class="works__lead">Готовые бассейны наших клиентов: размер, цена и&nbsp;срок строительства</p>
+      <ul class="works__list">
+        <li class="work" data-project="Бассейн «Ультра» в Пензе">
+          <div class="work__photo">
+            <img src="img/works/ultra.webp" srcset="img/works/ultra-480.webp 480w, img/works/ultra.webp 768w" sizes="(max-width: 768px) min(84vw, 340px), (max-width: 1100px) 46vw, 260px" width="768" height="1024" loading="lazy" decoding="async" alt="Бассейн с дорожками для плавания в зале с колоннами">
+            <button class="work__zoom" type="button" data-photos="img/works/ultra.webp img/works/ultra-lanes.webp img/works/ultra-jacuzzi.webp" aria-label="Открыть фото во весь экран"><span>3&nbsp;фото<svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+            <span class="work__tag">Большой бассейн</span>
+          </div>
+          <div class="work__body">
+            <h3>Бассейн «Ультра» в&nbsp;Пензе</h3>
+            <p class="work__text">Переливной: вода стоит вровень с&nbsp;бортом. Рядом джакузи с&nbsp;гидро- и&nbsp;аэромассажем.</p>
+            <dl class="work__specs">
+              <div><dt>Размер</dt><dd>25×8&nbsp;м</dd></div>
+              <div><dt>Глубина</dt><dd>1,6&nbsp;м</dd></div>
+              <div><dt>Построили за</dt><dd>60&nbsp;дней</dd></div>
+            </dl>
+            <p class="work__price"><small>Стоимость</small> от&nbsp;1&nbsp;700&nbsp;000&nbsp;₽</p>
+            <button class="btn btn--primary" type="button" data-open="similar">Хочу такой&nbsp;же</button>
+          </div>
+        </li>
+        <li class="work" data-project="Компактный бассейн в доме">
+          <div class="work__photo">
+            <img src="img/works/compact.webp" srcset="img/works/compact-480.webp 480w, img/works/compact.webp 900w" sizes="(max-width: 768px) min(84vw, 340px), (max-width: 1100px) 46vw, 260px" width="900" height="1200" loading="lazy" decoding="async" alt="Небольшой бассейн с каменным бортом в комнате частного дома">
+            <button class="work__zoom" type="button" data-photos="img/works/compact-1200.webp" aria-label="Открыть фото во весь экран"><span><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+            <span class="work__tag">В&nbsp;доме</span>
+          </div>
+          <div class="work__body">
+            <h3>Компактный бассейн в&nbsp;доме</h3>
+            <p class="work__text">Небольшая чаша, всего 8&nbsp;м². Внутри отделана плёнкой, по&nbsp;краю&nbsp;— бортовой камень.</p>
+            <dl class="work__specs">
+              <div><dt>Размер</dt><dd>4×2&nbsp;м</dd></div>
+              <div><dt>Глубина</dt><dd>1,6&nbsp;м</dd></div>
+              <div><dt>Построили за</dt><dd>20&nbsp;дней</dd></div>
+            </dl>
+            <p class="work__price"><small>Стоимость</small> от&nbsp;600&nbsp;000&nbsp;₽</p>
+            <button class="btn btn--primary" type="button" data-open="similar">Хочу такой&nbsp;же</button>
+          </div>
+        </li>
+        <li class="work" data-project="Бассейн с противотоком в доме">
+          <div class="work__photo">
+            <img src="img/works/protivotok.webp" srcset="img/works/protivotok-480.webp 480w, img/works/protivotok.webp 900w" sizes="(max-width: 768px) min(84vw, 340px), (max-width: 1100px) 46vw, 260px" width="900" height="1200" loading="lazy" decoding="async" alt="Бассейн с голубой чашей и сматываемым покрывалом в частном доме">
+            <button class="work__zoom" type="button" data-photos="img/works/protivotok-1200.webp" aria-label="Открыть фото во весь экран"><span><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+            <span class="work__tag">В&nbsp;доме</span>
+          </div>
+          <div class="work__body">
+            <h3>Бассейн с&nbsp;противотоком</h3>
+            <p class="work__text">Противоток создаёт течение: можно плавать на&nbsp;месте. Сматываемое покрывало бережёт тепло и&nbsp;чистоту воды.</p>
+            <dl class="work__specs">
+              <div><dt>Размер</dt><dd>6,6×4,6&nbsp;м</dd></div>
+              <div><dt>Глубина</dt><dd>1,65&nbsp;м</dd></div>
+              <div><dt>Построили за</dt><dd>30&nbsp;дней</dd></div>
+            </dl>
+            <p class="work__price"><small>Стоимость</small> от&nbsp;710&nbsp;000&nbsp;₽</p>
+            <button class="btn btn--primary" type="button" data-open="similar">Хочу такой&nbsp;же</button>
+          </div>
+        </li>
+        <li class="work" data-project="Уличный бассейн с аэромассажем">
+          <div class="work__photo">
+            <img src="img/works/outdoor.webp" width="270" height="222" loading="lazy" decoding="async" alt="Уличный бассейн с тёмной чашей на мощёном дворе">
+            <button class="work__zoom" type="button" data-photos="img/works/outdoor.webp" aria-label="Открыть фото во весь экран"><span><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+            <span class="work__tag">На&nbsp;улице</span>
+          </div>
+          <div class="work__body">
+            <h3>Уличный бассейн с&nbsp;аэромассажем</h3>
+            <p class="work__text">Форсунки аэромассажа на&nbsp;дне и&nbsp;стенках. Устройство для сматывания покрывала спрятано под водой.</p>
+            <dl class="work__specs">
+              <div><dt>Размер</dt><dd>6,6×4,6&nbsp;м</dd></div>
+              <div><dt>Глубина</dt><dd>1,65&nbsp;м</dd></div>
+              <div><dt>Построили за</dt><dd>35&nbsp;дней</dd></div>
+            </dl>
+            <p class="work__price"><small>Стоимость</small> от&nbsp;1&nbsp;700&nbsp;000&nbsp;₽</p>
+            <button class="btn btn--primary" type="button" data-open="similar">Хочу такой&nbsp;же</button>
+          </div>
+        </li>
+      </ul>
+      <div class="works__dots" role="group" aria-label="Листать работы"></div>
+      <p class="works__note">Точная цена зависит от&nbsp;размера, материалов и&nbsp;оборудования&nbsp;— посчитаем для вашего бассейна.</p>
+      <a class="works__more" href="https://vk.com/oazis_stroitelstvobasseinov" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-vk"/></svg>Больше работ&nbsp;— в&nbsp;нашей группе ВКонтакте</a>
+    </div>
+  </section>
+
   <!-- ===== Блок 4. Вопросы и ответы. Тексты — js/faq-config.js ===== -->
   <section class="faq" id="faq" aria-labelledby="faq-title">
     <div class="wrap">
@@ -336,9 +422,8 @@
       <button class="btn btn--primary btn--glass" type="button" data-open="callback">Заказать звонок</button>
     </div>
     <div>
-      <h2 class="footer__title">Телефоны</h2>
+      <h2 class="footer__title">Телефон</h2>
       <p><a class="footer__phone" href="tel:+78422445598">+7 (8422) 44-55-98</a></p>
-      <p><a class="footer__phone" href="tel:+79510950616">+7 (951) 095-06-16</a></p>
       <p class="footer__muted">ежедневно 9:00–19:00</p>
     </div>
     <address>
@@ -399,6 +484,40 @@
   <div class="modal__done" hidden tabindex="-1">
     <svg aria-hidden="true"><use href="#i-check"/></svg>
     <p>Спасибо, перезвоним в течение 10&nbsp;минут</p>
+  </div>
+</dialog>
+
+<!-- ===== Просмотр фото работ ===== -->
+<dialog class="viewer" id="viewer" aria-label="Фото наших работ">
+  <div class="viewer__track" tabindex="-1" autofocus></div>
+  <p class="viewer__caption" aria-live="polite"><b></b><span></span></p>
+  <button class="viewer__btn viewer__prev" type="button" aria-label="Предыдущее фото"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  <button class="viewer__btn viewer__next" type="button" aria-label="Следующее фото"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  <button class="viewer__btn viewer__close" type="button" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+</dialog>
+
+<!-- ===== Модалка «Хочу такой же» ===== -->
+<dialog class="modal" id="modal-similar" aria-labelledby="similar-title">
+  <button class="modal__close" type="button" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <form class="form" data-source="similar" novalidate>
+    <h2 class="modal__title" tabindex="-1" autofocus id="similar-title">Хочу такой&nbsp;же бассейн</h2>
+    <div class="similar"><img alt="" width="84" height="84"><p><b></b><span></span></p></div>
+    <input type="hidden" name="project">
+    <label class="field"><span>Телефон</span><input class="ym-disable-keys" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
+    <fieldset class="choice">
+      <legend>Как с вами связаться</legend>
+      <label><input type="radio" name="channel" value="Позвонить" checked><span><svg aria-hidden="true"><use href="#i-phone"/></svg>Позвонить</span></label>
+      <label><input type="radio" name="channel" value="Telegram"><span><svg aria-hidden="true"><use href="#i-telegram"/></svg>Написать в Telegram</span></label>
+      <label><input type="radio" name="channel" value="WhatsApp"><span><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span></label>
+      <label><input type="radio" name="channel" value="MAX"><span><svg aria-hidden="true"><use href="#i-max"/></svg>MAX</span></label>
+    </fieldset>
+    <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на <a href="/privacy" target="_blank">обработку персональных данных</a></span></label>
+    <p class="form__error" role="alert"></p>
+    <button class="btn btn--primary" type="submit">Узнать цену для меня</button>
+  </form>
+  <div class="modal__done" hidden tabindex="-1">
+    <svg aria-hidden="true"><use href="#i-check"/></svg>
+    <p>Спасибо, заявка принята</p>
   </div>
 </dialog>
 

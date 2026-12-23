@@ -27,6 +27,9 @@
   const num = (v) => String(v).replace('.', ',');
   const area = (a, b) => num(Math.round(a * b * 100) / 100);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  // Для бассейна в помещении у вопроса может быть свой список вариантов
+  const isIndoor = () => !!stepById('place').options.find((o) => o.id === state.place)?.indoor;
+  const optionsOf = (step) => (isIndoor() && step.optionsIndoor) || step.options;
   const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
   const html = (markup) => {
     const t = document.createElement('template');
@@ -56,7 +59,7 @@
     try { old = JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { /* нет сохранения */ }
     if (!old || typeof old !== 'object') return;
     const known = (list, id) => list.some((x) => x.id === id);
-    for (const id of ['place', 'material', 'when']) if (known(stepById(id).options, old[id])) state[id] = old[id];
+    for (const id of ['place', 'material', 'when']) if (known(optionsOf(stepById(id)), old[id])) state[id] = old[id];
     for (const id of ['length', 'width']) if (Number.isFinite(old[id])) state[id] = clamp(old[id], ...sizeStep.limits[id]);
     if (Array.isArray(old.extras)) state.extras = old.extras.filter((id) => known(extrasStep.options, id));
     if (known(CFG.gifts, old.gift)) state.gift = old.gift;
@@ -76,7 +79,7 @@
     sendGoal(name);
   }
 
-  const optionOf = (step, id) => step.options.find((o) => o.id === id);
+  const optionOf = (step, id) => optionsOf(step).find((o) => o.id === id);
   const answered = (step) => step.type === 'size' || step.type === 'checks' || !!state[step.id];
 
   // Для сводки и заявки — в том же порядке, что на экране
@@ -170,7 +173,6 @@
       wid.setAttribute('transform', `translate(${dx + 8} 102) rotate(90)`);
     }
   }
-  const isIndoor = () => !!optionOf(stepById('place'), state.place)?.indoor;
 
   /* ===================== Экраны ===================== */
 
@@ -186,9 +188,9 @@
       body: `<span class="opt__photo"><img data-src="${o.img}" data-srcset="${o.srcset || ''}" sizes="(max-width: 768px) calc(100vw - 100px), (max-width: 1024px) 44vw, min(30vw, 390px)" decoding="async" alt="" width="1200" height="900"></span><span class="opt__check">${icon('i-check')}</span><b>${o.value}</b><small>${o.note}</small>`,
     })).join('')}</div>`,
 
-    tiles: (s) => `<div class="opts opts--tiles">${s.options.map((o) => option('radio', s.id, o, state[s.id] === o.id, {
+    tiles: (s) => `<div class="opts opts--tiles">${optionsOf(s).map((o) => option('radio', s.id, o, state[s.id] === o.id, {
       kind: 'tile',
-      body: `${o.badge ? `<span class="opt__badge">${o.badge}</span>` : ''}<span class="opt__icon"><img data-src="${o.img}" alt="" width="512" height="512"></span><span class="opt__check">${icon('i-check')}</span><span class="opt__text">${o.value}</span>`,
+      body: `${o.badge ? `<span class="opt__badge">${o.badge}</span>` : ''}<span class="opt__icon"><img data-src="${o.img}" alt="" width="512" height="512"></span><span class="opt__check">${icon('i-check')}</span><span class="opt__text">${o.value.replaceAll(' / ', '\u00A0/ ')}</span>`,
     })).join('')}</div>`,
 
     checks: (s) => `<div class="opts opts--checks">${s.options.map((o) => option('checkbox', s.id, o, state.extras.includes(o.id), {
@@ -240,6 +242,9 @@
         state.extrasTouched = true;
       } else {
         state[s.id] = e.target.value;
+        // Сменили улицу на помещение или наоборот: прежнего материала в новом списке может не быть
+        const material = stepById('material');
+        if (state.material && !optionOf(material, state.material)) state.material = null;
       }
       goal('quiz_start');
       save();
@@ -552,8 +557,10 @@
     if (s.type === 'checks') state.extrasTouched = true;
     goal('quiz_start');
     goal('quiz_step_' + (state.step + 1));
-    const to = state.editing ? FINAL : state.step + 1;
-    state.editing = false;
+    // Правка из сводки возвращает к контактам, но сначала — к вопросу, который остался без ответа
+    const gap = STEPS.findIndex((step) => !answered(step));
+    const to = !state.editing ? state.step + 1 : gap === -1 ? FINAL : gap;
+    if (to === FINAL || !state.editing) state.editing = false;
     go(to, 1);
   }
 
@@ -624,7 +631,7 @@
       delete img.dataset.src;
     }
     const next = state.step + 1;
-    const options = next === FINAL ? CFG.gifts : STEPS[next]?.options;
+    const options = next === FINAL ? CFG.gifts : STEPS[next] && optionsOf(STEPS[next]);
     for (const option of options || []) {
       if (!option.img || option.srcset) continue;
       const image = new Image();

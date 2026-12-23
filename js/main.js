@@ -405,6 +405,83 @@
     $$('[data-count-to]').forEach((el) => io.observe(el));
   }
 
+  /* ===================== Наши работы ===================== */
+
+  const snapPadding = (track) => parseFloat(getComputedStyle(track).scrollPaddingLeft) || 0;
+  // Номер элемента, который сейчас виден в горизонтальной ленте
+  const slideAt = (track) => {
+    const start = track.getBoundingClientRect().left + snapPadding(track);
+    const gaps = [...track.children].map((el) => Math.abs(el.getBoundingClientRect().left - start));
+    // У правого края последняя карточка может не дойти до начала ленты
+    if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2 && track.scrollLeft > 0) return gaps.length - 1;
+    return gaps.indexOf(Math.min(...gaps));
+  };
+  const slideTo = (track, i, smooth = !calm) => {
+    const shift = track.children[i].getBoundingClientRect().left - track.getBoundingClientRect().left;
+    track.scrollTo({
+      left: track.scrollLeft + shift - snapPadding(track),
+      behavior: smooth ? 'smooth' : 'instant',
+    });
+  };
+
+  function initWorks() {
+    const list = $('.works__list'), dots = $('.works__dots'), viewer = $('#viewer'), track = $('.viewer__track');
+    const works = $$('.work', list);
+
+    works.forEach((work, i) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `${work.dataset.project}, ${i + 1} из ${works.length}`);
+      dot.onclick = () => slideTo(list, i);
+      dots.append(dot);
+    });
+    const markDot = () => {
+      const now = slideAt(list);
+      [...dots.children].forEach((dot, i) => dot.setAttribute('aria-current', i === now));
+    };
+    list.addEventListener('scroll', markDot, { passive: true });
+    markDot();
+
+    // Показываем фото только выбранного объекта. Листаются пальцем, стрелками на экране и на клавиатуре
+    const caption = () => {
+      const now = slideAt(track), total = track.children.length;
+      $('.viewer__caption span').textContent = total > 1 ? `${now + 1} из ${total}` : '';
+      $('.viewer__prev').disabled = now === 0;
+      $('.viewer__next').disabled = now === total - 1;
+    };
+    const step = (by) => {
+      const to = slideAt(track) + by;
+      if (track.children[to]) slideTo(track, to);
+    };
+    works.forEach((work) => $('.work__zoom', work).addEventListener('click', (e) => {
+      const { project } = work.dataset;
+      const slides = e.currentTarget.dataset.photos.split(' ').map((src) => {
+        const slide = document.createElement('div'), img = new Image();
+        slide.className = 'viewer__slide';
+        img.alt = project;
+        img.src = src;
+        slide.append(img);
+        return slide;
+      });
+      track.replaceChildren(...slides);
+      $('.viewer__caption b').textContent = project;
+      $('.viewer__prev').hidden = $('.viewer__next').hidden = slides.length < 2;
+      viewer.showModal();
+      track.scrollTo({ left: 0, behavior: 'instant' });
+      caption();
+    }));
+    track.addEventListener('scroll', caption, { passive: true });
+    $('.viewer__prev').onclick = () => step(-1);
+    $('.viewer__next').onclick = () => step(1);
+    // Слушаем документ: на крайнем фото кнопка отключается и теряет фокус
+    document.addEventListener('keydown', (e) => {
+      const by = viewer.open && { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (by) { e.preventDefault(); step(by); }
+    });
+    viewer.addEventListener('click', (e) => { if (e.target.matches('.viewer__slide')) viewer.close(); });
+  }
+  initWorks();
+
   /* ===================== Модалки и формы ===================== */
 
   function openModal(name) {
@@ -413,8 +490,17 @@
     $('.modal__done', dialog).hidden = true;
     dialog.showModal();
   }
+  // Форма «Хочу такой же» показывает выбранный объект, его название уходит в заявку
+  function fillSimilar(work) {
+    const dialog = $('#modal-similar'), photo = $('img', work);
+    $('.similar img', dialog).src = photo.currentSrc || photo.src;
+    $('.similar b', dialog).textContent = work.dataset.project;
+    $('.similar span', dialog).textContent = $('dd', work).textContent + ', ' + $('.work__price', work).lastChild.textContent.trim();
+    $('[name="project"]', dialog).value = work.dataset.project;
+  }
   document.addEventListener('click', (e) => {
     const opener = e.target.closest('[data-open]');
+    if (opener?.dataset.open === 'similar') fillSimilar(opener.closest('.work'));
     if (opener) openModal(opener.dataset.open);
     if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
     // Заглушки ссылок не должны прокручивать страницу вверх
@@ -485,7 +571,7 @@
       e.preventDefault();
       const button = $('[type="submit"]', form);
       if (button.disabled) return;
-      const { phone, channel, consent } = form.elements;
+      const { phone, channel, consent, project } = form.elements;
       const attached = files.get();
       if (attached && !attached.length) return showError('Прикрепите файл со сметой', $('input[type="file"]', form));
       if (phoneDigits(phone.value).length !== 10) return showError('Укажите телефон полностью — 10 цифр после +7', phone);
@@ -497,9 +583,10 @@
           phone: '+7' + phoneDigits(phone.value),
           channel: channel.value,
           consent: true,
+          ...(project && { project: project.value }),
           ...(attached && { files: attached }),
         });
-        if (sent) goal(form.dataset.source === 'compare' ? 'smeta_lead' : 'callback_lead');
+        if (sent) goal({ compare: 'smeta_lead', similar: 'similar_lead' }[form.dataset.source] || 'callback_lead');
         form.reset();
         files.clear();
         form.hidden = true;

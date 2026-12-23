@@ -583,6 +583,61 @@ fieldset + fieldset { margin-top: 20px; }
 .q-done .btn { min-height: 52px; margin-top: 10px; padding-inline: 26px; font-size: 18px; }
 
 /* ===== Вопросы и ответы ===== */
+/* ===== Наши работы ===== */
+.works { padding-block: 8px clamp(64px, 7vw, 104px); background: var(--quiz-wave-2); transition: background-color var(--theme-time); }
+.works .h2 { font-size: clamp(28px, 3.2vw, 46px); }
+.works__lead { max-width: 36em; margin: 14px auto 0; color: var(--text-muted); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; text-align: center; text-wrap: balance; }
+.works__list { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: clamp(26px, 3.2vw, 44px); }
+.work { display: grid; grid-template-columns: 41% minmax(0, 1fr); overflow: hidden; border-radius: 24px; box-shadow: 0 10px 34px rgba(16, 42, 84, .1); }
+.work__photo { position: relative; overflow: hidden; min-height: 100%; }
+.work__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; transition: transform .5s; }
+.work__zoom { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: #fff; cursor: zoom-in; }
+.work__zoom:focus-visible { outline-offset: -4px; border-radius: 24px; }
+.work__zoom span { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 9px; border-radius: 11px; background: rgba(4, 15, 79, .72); font-weight: 600; font-size: 14.5px; transition: background-color .2s; }
+.work__zoom svg { width: 20px; height: 20px; }
+.work__tag { pointer-events: none; position: absolute; top: 14px; left: 14px; padding: 4px 12px 5px; border-radius: 9px; background: rgba(4, 15, 79, .82); color: #fff; font-weight: 600; font-size: 14.5px; }
+/* Фон только под текстом: под фото он просвечивал бы светлой линией по краю */
+.work__body { display: flex; flex-direction: column; padding: 24px; background: var(--quiz-panel); transition: background-color var(--theme-time); }
+.work h3 { margin: 0; color: var(--text); font-weight: 700; font-size: 22px; line-height: 1.22; text-wrap: balance; }
+.work__text { margin: 10px 0 16px; color: var(--text-muted); font-size: 16.5px; line-height: 1.42; }
+.work__specs { margin: auto 0 0; }
+.work__specs div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.3; }
+.work__specs dt { color: var(--text-muted); }
+.work__specs dd { margin: 0; color: var(--text-body); font-weight: 650; white-space: nowrap; }
+.work__price { padding-top: 12px; border-top: 1px solid var(--line); color: var(--accent-text); font-weight: 750; font-size: 25px; line-height: 1.2; white-space: nowrap; }
+.work__price small { display: block; margin-bottom: 1px; color: var(--text-muted); font-weight: 400; font-size: 15px; }
+.work .btn { width: 100%; min-height: 50px; margin-top: 16px; font-size: 18px; }
+.works__dots { display: none; }
+.works__note { margin-top: 26px; color: var(--text-muted); text-align: center; text-wrap: balance; }
+.works__more { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; min-height: 44px; margin: 10px auto 0; color: var(--accent-text); font-weight: 600; font-size: 18px; text-underline-offset: 4px; }
+.works__more svg { width: 28px; height: 28px; flex: none; }
+.viewer { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #060E24; color: #fff; }
+.viewer::backdrop { background: none; }
+.viewer[open] { animation: rise .25s ease-out; }
+.viewer__track { display: flex; width: 100%; height: 100%; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; }
+.viewer__track::-webkit-scrollbar { display: none; }
+.viewer__slide { display: grid; place-items: center; flex: 0 0 100%; height: 100%; padding: 72px 88px; scroll-snap-align: start; scroll-snap-stop: always; }
+/* Временно: у уличного бассейна есть только маленькая обложка */
+.viewer__slide img[src$="outdoor.webp"] { width: min(100%, 540px); }
+.viewer__slide img { max-width: 100%; max-height: calc(100dvh - 144px); border-radius: 14px; object-fit: contain; }
+.viewer__caption { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; padding-inline: 16px; font-size: 17px; line-height: 1.3; text-align: center; pointer-events: none; }
+.viewer__caption span { color: #B8C2D6; }
+.viewer__caption span:empty { display: none; }
+.viewer__btn { position: absolute; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; transition: background-color .2s, opacity .2s; }
+.viewer__btn:is(:hover, :active) { background: rgba(255, 255, 255, .3); }
+.viewer__btn[hidden] { display: none; }
+.viewer__btn:disabled { opacity: .3; cursor: default; }
+.viewer__btn:focus-visible { border-radius: 50%; }
+.viewer__btn svg { width: 24px; height: 24px; }
+.viewer__prev, .viewer__next { top: calc(50% - 26px); }
+.viewer__prev { left: 20px; } .viewer__next { right: 20px; }
+.viewer__prev svg { transform: rotate(180deg); }
+.viewer__close { top: 12px; right: 20px; }
+.similar { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 16px; background: #EAF8FA; }
+.similar img { width: 72px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; object-position: 50% 70%; }
+.similar b, .similar span { display: block; line-height: 1.3; }
+.similar span { margin-top: 3px; color: #4E586A; font-size: 16px; }
+
 .faq { padding-block: 8px clamp(84px, 9vw, 140px); background: var(--quiz-wave-2); transition: background-color var(--theme-time); }
 .faq .h2 { font-size: clamp(28px, 3.2vw, 46px); }
 .faq__list { display: grid; gap: 12px; max-width: 920px; margin: clamp(26px, 3.2vw, 44px) auto 0; }
@@ -826,6 +881,33 @@ fieldset + fieldset { margin-top: 20px; }
   .header .socials svg { width: 34px; height: 34px; }
   .header__contacts { margin-inline: 14px; padding-left: 14px; }
 }
+@media (max-width: 1100px) {
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .work__photo { min-height: 0; aspect-ratio: 4 / 3; }
+}
+@media (max-width: 768px) {
+  /* На телефоне карточки листаются вбок, край следующей виден */
+  .works__list {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(84vw, 340px); gap: 14px;
+    margin-inline: calc(50% - 50vw); padding: 4px 24px 48px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: 24px; scrollbar-width: none;
+  }
+  .works__list::-webkit-scrollbar { display: none; }
+  .work { scroll-snap-align: start; }
+  .work__body { padding: 20px 18px 18px; }
+  .works__dots { display: flex; justify-content: center; position: relative; margin: -32px 0 12px; }
+  .works__dots button { display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; }
+  .works__dots button::before { content: ""; width: 10px; height: 10px; border-radius: 5px; background: var(--quiz-control); opacity: .55; transition: width .25s, background-color .25s, opacity .25s; }
+  .works__dots button[aria-current="true"]::before { width: 26px; background: var(--accent-text); opacity: 1; }
+  .works__note { margin-top: 0; }
+  .viewer__slide { padding: 72px 12px 84px; }
+  .viewer__slide img { max-height: calc(100dvh - 156px); }
+  .viewer__caption { bottom: 26px; padding-inline: 76px; flex-direction: column; }
+  .viewer__prev, .viewer__next { top: auto; bottom: 18px; }
+  .viewer__prev { left: 12px; } .viewer__next { right: 12px; }
+  .viewer__close { right: 12px; }
+  .works__more { font-size: 17px; }
+}
 @media (max-width: 768px) {
   html { --header-height: 69px; }
   .logo__wave { width: 36px; height: 23px; }
@@ -948,6 +1030,8 @@ fieldset + fieldset { margin-top: 20px; }
   .socials a:hover { transform: translateY(-2px); }
   .btn--primary:hover { box-shadow: 0 14px 28px rgba(0, 150, 168, .38); background: var(--accent-hover); }
   .btn--primary:hover svg { transform: translateX(4px); }
+  .work__zoom:hover span { background: rgba(4, 15, 79, .95); }
+  .work:hover .work__photo img { transform: scale(1.04); }
   .card:hover { transform: translateY(-4px); box-shadow: 0 20px 46px rgba(16, 42, 84, .18); }
   .card:hover .card__photo img { transform: scale(1.04); }
   .opt:hover .opt__box { border-color: var(--accent); }

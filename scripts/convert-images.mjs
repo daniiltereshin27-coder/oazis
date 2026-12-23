@@ -25,6 +25,17 @@ for (const { src, out, widths } of jobs) {
   }
 }
 
+// «Наши работы»: снимки с оазис73.рф. TODO: outdoor — только обложка 270 px, заменить оригиналом
+await mkdir('img/works', { recursive: true });
+for (const [name, widths] of [['ultra', [768, 480]], ['compact', [900, 480, 1200]], ['protivotok', [900, 480, 1200]],
+  ['ultra-lanes', [1156]], ['ultra-jacuzzi', [1000]], ['outdoor', [270]]]) {
+  for (const [i, width] of widths.entries()) {
+    await sharp(`img/_src/works/${name}.webp`).resize({ width, withoutEnlargement: true })
+      // Крупные кадры для просмотра во весь экран сжимаем сильнее
+      .webp({ quality: width >= 1000 ? 70 : QUALITY, effort: 6 }).toFile(`img/works/${name}${i ? '-' + width : ''}.webp`);
+  }
+}
+
 // Картинка для соцсетей (Open Graph)
 await sharp('img/hero-day.png').resize(1200, 630, { fit: 'cover', position: 'right' })
   .jpeg({ quality: QUALITY }).toFile('img/og.jpg');
