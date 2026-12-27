@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="js/quiz-config.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/gallery.js" defer></script>
   <script src="js/faq-config.js" defer></script>
   <script src="js/faq.js" defer></script>
   <script src="js/quiz.js" defer></script>
@@ -307,6 +308,28 @@
     </div>
   </section>
 
+  <!-- ===== Фотогалерея ===== -->
+  <section class="gallery" id="gallery" aria-labelledby="gallery-title">
+    <div class="wrap">
+      <h2 class="h2" id="gallery-title">От котлована до первого заплыва</h2>
+      <p class="gallery__lead">Посмотрите, как мы строим бассейны и создаём пространства для отдыха.</p>
+      <div class="gallery__covers">
+        <template id="gallery-cover">
+          <button type="button" class="cover" aria-haspopup="dialog" aria-controls="album">
+            <picture><source type="image/avif"><img loading="lazy" decoding="async" alt=""></picture>
+            <span class="cover__count"></span>
+            <span class="cover__label" aria-hidden="true"></span>
+            <span class="cover__info">
+              <strong></strong>
+              <span>Открыть альбом <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+        </template>
+      </div>
+      <a class="btn btn--primary btn--shimmer gallery__cta" href="#quiz">Рассчитать стоимость <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </section>
+
   <!-- ===== Наши работы. Объекты и цифры — с оазис73.рф ===== -->
   <section class="works" id="works" aria-labelledby="works-title">
     <div class="wrap">
@@ -484,6 +507,16 @@
   <div class="modal__done" hidden tabindex="-1">
     <svg aria-hidden="true"><use href="#i-check"/></svg>
     <p>Спасибо, перезвоним в течение 10&nbsp;минут</p>
+  </div>
+</dialog>
+
+<dialog class="album" id="album" aria-labelledby="album-title">
+  <div class="album__head">
+    <h2 id="album-title"></h2>
+    <button type="button" data-close autofocus aria-label="Закрыть альбом"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="album__scroll">
+    <div class="album__grid"></div>
   </div>
 </dialog>
 

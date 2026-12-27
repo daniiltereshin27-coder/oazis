@@ -51,4 +51,5 @@ await writeFile('dist/index.html', index
 await writeFile('dist/privacy.html', await page('privacy.html'));
 for (const file of ['robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) await copyFile(file, 'dist/' + file);
 await copyFile('hosting/privacy.htaccess', 'dist/.htaccess');
+await copyFile('licenses/react-bits.txt', 'dist/react-bits-license.txt');
 console.log('Готово: dist/');

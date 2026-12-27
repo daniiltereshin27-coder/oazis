@@ -368,12 +368,36 @@
 
   if ('IntersectionObserver' in window) {
     const seen = new Map();
+    const mobile = matchMedia('(max-width: 768px)');
+    let lastY = window.scrollY, peakY = lastY;
+    let scrollingUp = false;
+    const syncCallbar = () => {
+      root.classList.toggle('has-callbar', scrollingUp && ![...seen.values()].includes(true));
+    };
+    const resetCallbar = () => {
+      lastY = peakY = window.scrollY;
+      scrollingUp = false;
+      syncCallbar();
+    };
+    window.addEventListener('pageshow', resetCallbar);
+    mobile.addEventListener('change', resetCallbar);
+    window.addEventListener('scroll', () => {
+      if (!mobile.matches) return;
+      const y = Math.max(0, window.scrollY);
+      // Вниз скрываем сразу. Вверх ждём 6 px, чтобы панель не реагировала на дрожание пальца.
+      if (y > lastY || y === 0) peakY = y;
+      lastY = y;
+      const up = peakY - y >= 6;
+      if (up === scrollingUp) return;
+      scrollingUp = up;
+      syncCallbar();
+    }, { passive: true });
     const io = new IntersectionObserver((entries) => {
       for (const x of entries) seen.set(x.target, x.isIntersecting);
-      root.classList.toggle('has-callbar', ![...seen.values()].includes(true));
+      syncCallbar();
       root.classList.toggle('in-quiz', !!seen.get($('#quiz')));
     }, { rootMargin: '-100px 0px 0px' });   // полоса под шапкой не считается
-    for (const sel of ['.offer__btn', '#quiz', '.footer']) io.observe($(sel));
+    for (const sel of ['.offer__btn', '#quiz', '.gallery__cta', '.footer']) io.observe($(sel));
   }
 
   const cookie = $('.cookie'), COOKIE_KEY = 'oasis-cookie';
@@ -425,7 +449,7 @@
   };
 
   function initWorks() {
-    const list = $('.works__list'), dots = $('.works__dots'), viewer = $('#viewer'), track = $('.viewer__track');
+    const list = $('.works__list'), dots = $('.works__dots');
     const works = $$('.work', list);
 
     works.forEach((work, i) => {
@@ -442,9 +466,36 @@
     list.addEventListener('scroll', markDot, { passive: true });
     markDot();
 
-    // Показываем фото только выбранного объекта. Листаются пальцем, стрелками на экране и на клавиатуре
+    works.forEach((work) => $('.work__zoom', work).addEventListener('click', (e) => {
+      const { project } = work.dataset;
+      openViewer(project, e.currentTarget.dataset.photos.split(' ').map((src) => ({ src, alt: project })));
+    }));
+  }
+
+  // Общий просмотр для карточек работ и альбомов. Загружаем выбранный кадр и соседние.
+  function initViewer() {
+    const viewer = $('#viewer'), track = $('.viewer__track');
+    let photos = [];
+    const load = (i) => {
+      const slide = track.children[i];
+      if (!slide || slide.firstChild) return;
+      const { src, avif, alt } = photos[i];
+      const picture = document.createElement('picture'), img = new Image();
+      if (avif) {
+        const source = document.createElement('source');
+        source.type = 'image/avif';
+        source.srcset = avif;
+        picture.append(source);
+      }
+      img.alt = alt;
+      picture.append(img);
+      img.src = src;
+      slide.append(picture);
+    };
     const caption = () => {
+      if (!viewer.open) return;
       const now = slideAt(track), total = track.children.length;
+      load(now); load(now - 1); load(now + 1);
       $('.viewer__caption span').textContent = total > 1 ? `${now + 1} из ${total}` : '';
       $('.viewer__prev').disabled = now === 0;
       $('.viewer__next').disabled = now === total - 1;
@@ -453,23 +504,6 @@
       const to = slideAt(track) + by;
       if (track.children[to]) slideTo(track, to);
     };
-    works.forEach((work) => $('.work__zoom', work).addEventListener('click', (e) => {
-      const { project } = work.dataset;
-      const slides = e.currentTarget.dataset.photos.split(' ').map((src) => {
-        const slide = document.createElement('div'), img = new Image();
-        slide.className = 'viewer__slide';
-        img.alt = project;
-        img.src = src;
-        slide.append(img);
-        return slide;
-      });
-      track.replaceChildren(...slides);
-      $('.viewer__caption b').textContent = project;
-      $('.viewer__prev').hidden = $('.viewer__next').hidden = slides.length < 2;
-      viewer.showModal();
-      track.scrollTo({ left: 0, behavior: 'instant' });
-      caption();
-    }));
     track.addEventListener('scroll', caption, { passive: true });
     $('.viewer__prev').onclick = () => step(-1);
     $('.viewer__next').onclick = () => step(1);
@@ -479,7 +513,22 @@
       if (by) { e.preventDefault(); step(by); }
     });
     viewer.addEventListener('click', (e) => { if (e.target.matches('.viewer__slide')) viewer.close(); });
+
+    return (title, items, start = 0) => {
+      photos = items;
+      track.replaceChildren(...items.map(() => {
+        const slide = document.createElement('div');
+        slide.className = 'viewer__slide';
+        return slide;
+      }));
+      $('.viewer__caption b').textContent = title;
+      $('.viewer__prev').hidden = $('.viewer__next').hidden = items.length < 2;
+      viewer.showModal();
+      slideTo(track, start, false);
+      caption();
+    };
   }
+  const openViewer = initViewer();
   initWorks();
 
   /* ===================== Модалки и формы ===================== */
@@ -506,7 +555,7 @@
     // Заглушки ссылок не должны прокручивать страницу вверх
     if (e.target.closest('a[href="#"]')) e.preventDefault();
   });
-  $$('.modal').forEach((dialog) => {
+  $$('.modal, .album').forEach((dialog) => {
     let pressedOutside = false;
     const outside = (e) => {
       const r = dialog.getBoundingClientRect();
@@ -603,5 +652,5 @@
   $$('[data-phone]').forEach(attachPhoneMask);
 
   // Общие функции для следующих блоков
-  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, theme, goal };
+  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, openViewer, theme, goal };
 })();

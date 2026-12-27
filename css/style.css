@@ -582,11 +582,102 @@ fieldset + fieldset { margin-top: 20px; }
 .q-done__gift svg { width: 28px; height: 28px; flex: none; color: var(--quiz-gift-icon); }
 .q-done .btn { min-height: 52px; margin-top: 10px; padding-inline: 26px; font-size: 18px; }
 
-/* ===== Вопросы и ответы ===== */
+/* ===== Фотогалерея ===== */
+.gallery { text-align: center; }
+.gallery__covers {
+  display: flex; gap: clamp(8px, 1vw, 14px); height: clamp(374px, 33vw, 450px);
+  margin: clamp(26px, 3.2vw, 44px) 0 32px;
+}
+.cover {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; overflow: hidden;
+  border: 0; border-radius: 22px; background: var(--navy); color: #fff; text-align: left;
+  transition: flex-grow .58s cubic-bezier(.22,.72,.24,1);
+}
+.cover.is-active { flex-grow: 4.3; }
+.cover img, .cover::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover img {
+  object-fit: cover; transform: scale(1.08); opacity: .73;
+  transition: transform .75s ease-out, opacity .4s;
+}
+.cover.is-active img { transform: none; opacity: 1; }
+.cover::after, .cover picture::after { content: ""; transition: opacity .4s; }
+.cover::after { background: linear-gradient(0deg, #041135ed, #06133166 53%, transparent 90%); }
+.cover.is-active::after { opacity: 0; }
+.cover picture::after { position: absolute; inset: 0; opacity: 0; background: linear-gradient(0deg, #041135eb, transparent 56%); }
+.cover.is-active picture::after { opacity: 1; }
+.cover__count, .cover__label, .cover__info { position: absolute; z-index: 1; }
+.cover__count {
+  top: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px;
+  background: #04152bb3; border-radius: 24px; font-size: 14px; font-weight: 600;
+}
+.cover__label {
+  bottom: 26px; left: 50%; white-space: nowrap; font-size: clamp(18px, 1.55vw, 22px);
+  line-height: 1.2; font-weight: 650; transform-origin: left bottom;
+  transform: translateX(.6em) rotate(-90deg); transition: opacity .16s .16s;
+}
+.cover__info {
+  bottom: 30px; left: 30px; width: min(50vw - 100px, 560px); padding-left: 16px; border-left: 4px solid var(--accent);
+  opacity: 0; transform: translateY(10px); transition: opacity .13s, transform .2s;
+}
+.cover__info strong { display: block; font-size: clamp(23px, 2.2vw, 32px); line-height: 1.14; letter-spacing: -.02em; }
+.cover__info span { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 16px; font-weight: 550; white-space: nowrap; }
+.cover__info svg { width: 20px; height: 20px; transform: rotate(-35deg); }
+.cover.is-active .cover__label { opacity: 0; transition-delay: 0s; }
+.cover.is-active .cover__info { opacity: 1; transform: none; transition: opacity .3s .2s, transform .38s .18s; }
+@media (max-width: 760px) {
+  .gallery__covers { flex-direction: column; height: clamp(500px, 115vw, 580px); margin-block: 24px; }
+  .cover { border-radius: 16px; }
+  .cover.is-active { flex-grow: 3.15; }
+  .cover::after { background: linear-gradient(90deg, #041135de, #06133155); }
+  .cover__label {
+    left: 16px; right: 86px; bottom: 50%; transform: translateY(50%);
+    white-space: normal; font-size: 17px; text-wrap: balance;
+  }
+  .cover__count { top: 50%; left: auto; right: 12px; transform: translateY(-50%); font-size: 13px; padding: 5px 9px; transition: top .45s; }
+  .cover.is-active .cover__count { top: 30px; }
+  .cover__info { left: 16px; right: 14px; bottom: 18px; width: auto; padding-left: 10px; }
+  .cover__info strong { font-size: 22px; }
+  .cover__info span { font-size: 15px; margin-top: 6px; }
+  .gallery__cta { max-width: 100%; font-size: 17px; padding-inline: 14px; }
+}
+
+/* Мозаика открытого альбома */
+html:has(.album[open], .viewer[open]) { overflow: hidden; }
+.album {
+  width: min(1120px, 92vw); max-width: none; max-height: 90dvh; padding: 0; border: 0; border-radius: 24px;
+  overflow: hidden; background: var(--bg); color: var(--text); box-shadow: var(--card-shadow);
+}
+.album[open] { display: flex; flex-direction: column; animation: rise .3s ease-out; }
+.album::backdrop { background: rgba(3, 12, 38, .74); }
+.album__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; }
+.album__head h2 { font-size: clamp(21px, 2.1vw, 32px); line-height: 1.15; }
+.album__head button {
+  display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%;
+  border: 0; background: var(--quiz-soft); color: var(--accent-text); transition: background-color .2s;
+}
+.album__head svg { width: 24px; height: 24px; }
+.album__scroll { overflow-y: auto; overscroll-behavior: contain; padding: 6px 24px 24px; }
+.album__grid { position: relative; }
+.album__grid button {
+  position: absolute; overflow: hidden; padding: 0; border: 0; border-radius: 16px;
+  background: var(--quiz-soft); cursor: zoom-in; animation: rise .38s ease-out backwards;
+}
+.album__grid img { width: 100%; height: auto; transition: transform .45s ease-out; }
+@media (hover: hover) {
+  .album__grid button:hover img { transform: scale(1.045); }
+  .album__head button:hover { background: var(--quiz-hover); }
+}
+@media (max-width: 760px) {
+  .album { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
+  .album__head { padding: 14px; }
+  .album__scroll { padding: 6px 12px max(16px, env(safe-area-inset-bottom)); }
+  .album__grid button { border-radius: 12px; }
+}
+
 /* ===== Наши работы ===== */
-.works { padding-block: 8px clamp(64px, 7vw, 104px); background: var(--quiz-wave-2); transition: background-color var(--theme-time); }
-.works .h2 { font-size: clamp(28px, 3.2vw, 46px); }
-.works__lead { max-width: 36em; margin: 14px auto 0; color: var(--text-muted); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; text-align: center; text-wrap: balance; }
+.gallery, .works { padding-block: 8px clamp(64px, 7vw, 104px); background: var(--quiz-wave-2); transition: background-color var(--theme-time); }
+.gallery .h2, .works .h2 { font-size: clamp(28px, 3.2vw, 46px); }
+.gallery__lead, .works__lead { max-width: 36em; margin: 14px auto 0; color: var(--text-muted); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; text-align: center; text-wrap: balance; }
 .works__list { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: clamp(26px, 3.2vw, 44px); }
 .work { display: grid; grid-template-columns: 41% minmax(0, 1fr); overflow: hidden; border-radius: 24px; box-shadow: 0 10px 34px rgba(16, 42, 84, .1); }
 .work__photo { position: relative; overflow: hidden; min-height: 100%; }
@@ -616,9 +707,10 @@ fieldset + fieldset { margin-top: 20px; }
 .viewer[open] { animation: rise .25s ease-out; }
 .viewer__track { display: flex; width: 100%; height: 100%; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; }
 .viewer__track::-webkit-scrollbar { display: none; }
-.viewer__slide { display: grid; place-items: center; flex: 0 0 100%; height: 100%; padding: 72px 88px; scroll-snap-align: start; scroll-snap-stop: always; }
+.viewer__slide picture { display: contents; }
+.viewer__slide { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); place-items: center; flex: 0 0 100%; height: 100%; padding: 72px 88px; scroll-snap-align: start; scroll-snap-stop: always; }
 /* Временно: у уличного бассейна есть только маленькая обложка */
-.viewer__slide img[src$="outdoor.webp"] { width: min(100%, 540px); }
+.viewer__slide img[src="img/works/outdoor.webp"] { width: min(100%, 540px); }
 .viewer__slide img { max-width: 100%; max-height: calc(100dvh - 144px); border-radius: 14px; object-fit: contain; }
 .viewer__caption { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; padding-inline: 16px; font-size: 17px; line-height: 1.3; text-align: center; pointer-events: none; }
 .viewer__caption span { color: #B8C2D6; }
@@ -902,7 +994,7 @@ fieldset + fieldset { margin-top: 20px; }
   .works__note { margin-top: 0; }
   .viewer__slide { padding: 72px 12px 84px; }
   .viewer__slide img { max-height: calc(100dvh - 156px); }
-  .viewer__caption { bottom: 26px; padding-inline: 76px; flex-direction: column; }
+  .viewer__caption { bottom: 14px; min-height: 60px; padding-inline: 72px; flex-direction: column; font-size: 15px; }
   .viewer__prev, .viewer__next { top: auto; bottom: 18px; }
   .viewer__prev { left: 12px; } .viewer__next { right: 12px; }
   .viewer__close { right: 12px; }
