@@ -179,8 +179,88 @@
 
   /* ===================== Фото бассейна и рябь ===================== */
 
+  function preparePoolHint(stage) {
+    const mobile = matchMedia('(max-width: 768px) and (pointer: coarse) and (prefers-reduced-motion: no-preference)');
+    if (!mobile.matches || !window.PointerEvent || !CSS.supports('touch-action', 'pan-y')) return;
+    const key = 'oasis-pool-hint';
+    try { if (sessionStorage.getItem(key)) return; } catch { /* хранилище закрыто */ }
+
+    const hint = $('.pool-hint', stage), finger = $('svg', hint);
+    const controller = new AbortController();
+    const opts = { passive: true, signal: controller.signal };
+    let timer, frame, water;
+    const stop = () => {
+      controller.abort();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      hint.hidden = true;
+    };
+    const remember = () => {
+      try { sessionStorage.setItem(key, '1'); } catch { /* достаточно одного показа на странице */ }
+    };
+    // Учитываем и касание до окончания проверки WebGL.
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('.hero__photo')) { remember(); stop(); }
+    }, opts);
+    mobile.addEventListener('change', stop, opts);
+    window.addEventListener('pagehide', stop, opts);
+
+    function show() {
+      if (document.hidden || !water.visible || water.dead || water.gl.isContextLost()) return;
+      const box = hint.getBoundingClientRect(), pool = stage.getBoundingClientRect();
+      const cx = box.left + box.width / 2, half = Math.min(44, pool.width * .1);
+      const y = box.top + 2 - pool.top;
+      // И палец, и подпись должны поместиться на свободном участке фото.
+      if (!box.width || box.top < 0 || box.bottom > innerHeight) return;
+      for (const x of [cx - half, cx + half]) {
+        if (!water.isWater(x - pool.left, y)) return;
+      }
+      for (const x of [box.left, cx, box.right]) {
+        for (const py of [box.top, box.bottom]) {
+          if (document.elementFromPoint(x, py) !== water.canvas) return;
+        }
+      }
+      remember();
+      const start = performance.now();
+      let prev = [cx - half - pool.left, y];
+      hint.style.visibility = 'visible';
+      function animate(now) {
+        const ms = Math.max(0, now - start);
+        if (ms >= 2600 || !water.visible || water.dead) return stop();
+        const t = Math.min(1, Math.max(0, (ms - 350) / 1550));
+        const offset = -half * Math.cos(Math.PI * t);
+        finger.style.transform = 'translateX(' + (offset + 2.5) + 'px)';
+        hint.style.opacity = Math.min(1, ms / 280, (2600 - ms) / 400);
+        const point = [cx + offset - pool.left, y];
+        if (point[0] !== prev[0]) water.stroke(prev, point);
+        prev = point;
+        frame = requestAnimationFrame(animate);
+      }
+      frame = requestAnimationFrame(animate);
+    }
+
+    function schedule() {
+      if (frame) return stop();
+      clearTimeout(timer);
+      timer = setTimeout(show, 250);
+    }
+    return {
+      stop,
+      ready(effect) {
+        if (controller.signal.aborted) return;
+        water = effect;
+        window.addEventListener('scroll', schedule, opts);
+        window.addEventListener('resize', schedule, opts);
+        document.addEventListener('visibilitychange', schedule, opts);
+        $('.cookie button').addEventListener('click', schedule, opts);
+        schedule();
+      },
+    };
+  }
+
   function initPool() {
     const stage = $('#pool-stage');
+    const hint = preparePoolHint(stage);
     const day = $('.hero__img--day', stage);
     const night = $('.hero__img--night', stage);
     let ripple = null, nightReady = null;
@@ -190,12 +270,11 @@
 
     // Декодирование вне основного потока, чтобы страница не подтормаживала
     const bitmap = (img) => (window.createImageBitmap ? createImageBitmap(img).catch(() => img) : Promise.resolve(img));
-    // Рябь включается при первом движении мыши или касании, а без них — через 3 с после загрузки:
-    // запуск WebGL на холодной видеокарте не должен задерживать показ страницы
+    // Запускаем WebGL после загрузки и первого ввода. Для показа жеста сокращаем ожидание с 3 до 0,8 с.
     const firstMove = () => new Promise((ok) => {
       const events = ['pointermove', 'pointerdown', 'keydown'];
       const go = () => { clearTimeout(timer); events.forEach((t) => removeEventListener(t, go)); ok(); };
-      const timer = setTimeout(go, 3000);
+      const timer = setTimeout(go, hint ? 800 : 3000);
       events.forEach((t) => addEventListener(t, go, { passive: true }));
     });
 
@@ -281,7 +360,8 @@
             night: theme.get() === 'night',
             nightImage: nightBitmap,
             forcePacked: debug === 'rgba8',
-            onFail: (reason) => { ripple = null; console.info('Рябь выключена:', reason); },
+            onReady: hint?.ready,
+            onFail: (reason) => { hint?.stop(); ripple = null; console.info('Рябь выключена:', reason); },
           });
           if (daySrc !== day.currentSrc) updateTexture(day);
         } finally { dayBitmap.close?.(); }
@@ -295,7 +375,7 @@
       const net = navigator.connection;
       slowNetwork = performance.now() > 2500 || !!net && (net.saveData || net.rtt >= 200 || net.effectiveType !== '4g');
       if (!day.naturalWidth) return;
-      start().catch((e) => console.info('Рябь недоступна, показано обычное фото:', e.message))
+      start().catch((e) => { hint?.stop(); console.info('Рябь недоступна, показано обычное фото:', e.message); })
         .finally(() => { if (!slowNetwork) setTimeout(loadNight, 1500); });
     };
     if (document.readyState === 'complete') launch(); else addEventListener('load', launch, { once: true });

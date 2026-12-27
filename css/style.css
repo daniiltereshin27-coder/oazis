@@ -314,6 +314,24 @@ body, .logo__name, .header__tagline, .header__phone, .header__hours,
 [data-theme="night"] .hero__img--night.is-loaded { opacity: 1; }
 .hero__canvas { opacity: 0; transition: opacity .3s; }
 .hero__canvas.is-live { opacity: 1; }
+.pool-hint { display: none; }
+@media (max-width: 768px) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  /* Оставляем участок воды между переключателем и сметой на невысоких экранах. */
+  .hero__stage .papers {
+    font-size: clamp(5.3px, calc(3cqh - 5.8px), 7.6px);
+    bottom: clamp(46px, calc(20cqh - 28px), 60px);
+    pointer-events: none;
+  }
+  .papers .paper { pointer-events: auto; }
+  .hero__canvas.is-live + .pool-hint {
+    display: grid; justify-items: center; gap: 5px; position: absolute;
+    top: clamp(114px, 50% - 97px, 39%); left: 65%; transform: translateX(-50%);
+    pointer-events: none; user-select: none; visibility: hidden; opacity: 0; color: white; white-space: nowrap;
+    font: 650 15px/1.3 Onest, sans-serif;
+    text-shadow: 0 1px 3px #00253e, 0 1px 9px #003753;
+  }
+  .pool-hint svg { width: 30px; height: 33px; filter: drop-shadow(0 1px 3px #003753); }
+}
 .hero__mask-debug { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .theme-switch { position: absolute; top: 28px; right: max(24px, calc((100vw - min(max(1280px, 89vw), 1720px)) / 2)); display: flex; align-items: center; gap: 14px; padding: 7px 18px 7px 7px; border-radius: 18px; background: var(--switch-bg); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 26px rgba(10, 30, 60, .16); }

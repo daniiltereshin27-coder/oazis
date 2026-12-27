@@ -1,11 +1,12 @@
 /*
  * Рябь на воде под курсором. Чистый WebGL1.
  *
- * new PoolRipple(canvas, { dayImage, nightImage, mask, stage, night, onFail })
+ * new PoolRipple(canvas, { dayImage, nightImage, mask, stage, night, onReady, onFail })
  *   dayImage, nightImage — ImageBitmap или загруженные <img>; nightImage можно передать позже через setNightImage()
  *   mask                 — полигон воды [[x, y], …] в долях ширины/высоты фото (0…1, от левого верхнего угла)
  *   stage                — элемент, который ловит курсор (по умолчанию родитель canvas)
  *   baseFps              — частота кадров страницы до запуска ряби, для проверки слабых устройств
+ *   onReady              — после успешного рендера и проверки частоты кадров
  *   onFail               — вызывается, если рябь выключилась; под canvas остаётся обычное фото
  */
 (function () {
@@ -162,6 +163,7 @@
       this.dayScale = dayScale(options.dayImage);
       // Если сам браузер ограничивает частоту (экономия заряда), порог ниже: рябь тут ни при чём
       this.minFps = Math.min(CFG.minFps, (options.baseFps || 60) * 0.7);
+      this.onReady = options.onReady;
       this.onFail = options.onFail || function () {};
       this.night = this.nightTarget = options.night ? 1 : 0;
       this.drops = [];
@@ -383,9 +385,7 @@
         if (!overPhoto(e)) { last.delete(e.pointerId); return; }
         const to = point(e), from = last.get(e.pointerId) || to;
         last.set(e.pointerId, to);
-        const dist = Math.hypot(to[0] - from[0], to[1] - from[1]);
-        // Медленное движение добавляет меньше высоты, чтобы вода не «вскипала» под курсором
-        this.addDrop(from, to, CFG.dropRadius, CFG.dropStrength * Math.min(0.6, 0.12 + dist / 30));
+        this.stroke(from, to);
       }, opts);
       stage.addEventListener('pointerdown', (e) => {
         if (!overPhoto(e)) return;
@@ -407,6 +407,17 @@
       this.viewObserver.observe(stage);
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(stage);
+    }
+
+    stroke(from, to) {
+      const dist = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      // Медленное движение добавляет меньше высоты, чтобы вода не «вскипала» под курсором
+      this.addDrop(from, to, CFG.dropRadius, CFG.dropStrength * Math.min(0.6, 0.12 + dist / 30));
+    }
+
+    isWater(x, y) {
+      const c = this.cover;
+      return insidePolygon(x / this.w * c.sx + c.ox, y / this.h * c.sy + c.oy, this.mask);
     }
 
     addDrop(from, to, radius, strength) {
@@ -456,8 +467,6 @@
     frame(now) {
       const dt = this.prev ? now - this.prev : 1000 / 60;
       this.prev = now;
-      this.measureFps(dt);
-      if (this.dead) return;
 
       if (this.fade) {
         const t = Math.min(1, Math.max(0, (performance.now() - this.fade.start) / CFG.fadeMs));
@@ -473,20 +482,24 @@
         this.debt = Math.min(this.debt + (dt * CFG.stepsPerSecond) / 1000, 4);
         while (this.debt >= 0.99) { this.drawStep(); this.debt -= 1; }
         this.drawPhoto();
+        if (!this.fpsDone) this.measureFps(dt);
+        if (this.dead) return;
       }
       this.raf = requestAnimationFrame((t) => this.frame(t));
     }
 
     // Слабое устройство: меньше 40 кадров/с за первые 2 секунды — рябь выключается
     measureFps(dt) {
-      if (this.fpsDone || dt > 400) return;
+      if (dt > 400) return;
       const m = this.fps || (this.fps = { skip: 15, frames: 0, ms: 0 });
       if (m.skip-- > 0) return;
       m.frames++;
       m.ms += dt;
       if (m.ms < CFG.fpsWindowMs) return;
       this.fpsDone = true;
-      if ((m.frames * 1000) / m.ms < this.minFps) this.destroy('low-fps');
+      if ((m.frames * 1000) / m.ms < this.minFps) return this.destroy('low-fps');
+      if (this.gl.isContextLost() || this.gl.getError() !== this.gl.NO_ERROR) return this.destroy('render-error');
+      this.onReady?.(this);
     }
 
     use(prog, textures) {
