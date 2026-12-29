@@ -3,7 +3,7 @@
   'use strict';
 
   const CFG = window.QUIZ_CONFIG;
-  const { submitWithStatus, demoNotice, phoneDigits, attachPhoneMask, theme, goal: sendGoal } = window.Oasis;
+  const { submitWithStatus, leadError, phoneDigits, attachPhoneMask, theme, goal: sendGoal } = window.Oasis;
   const root = document.querySelector('#quiz');
   const $ = (sel, el = root) => el.querySelector(sel);
   const $$ = (sel, el = root) => [...el.querySelectorAll(sel)];
@@ -371,7 +371,6 @@
     return node;
   }
 
-  let leadSent = false;
   function doneView() {
     const gift = CFG.gifts.find((g) => g.id === state.gift), channel = CFG.channels.find((c) => c.id === state.channel);
     const node = html(`<div class="q-step q-done" data-view="done">
@@ -381,12 +380,6 @@
       <p class="q-done__gift">${icon('i-gift')}<span>${CFG.thanks.gift.replace('{подарок}', `<b>${gift.value}</b>`)}</span></p>
       <button class="btn btn--outline" type="button">${CFG.thanks.button}</button>
     </div>`);
-    if (!leadSent) {
-      $('.q-done__check', node).remove();
-      $('.q-done__gift', node).remove();
-      $('.q-title', node).textContent = 'Опрос завершён';
-      $('p', node).textContent = demoNotice;
-    }
     $('button', node).addEventListener('click', () => scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }));
     return node;
   }
@@ -580,8 +573,8 @@
     }
     el.summary.inert = true;
     try {
-      leadSent = await submitWithStatus(button, {
-        source: 'quiz',
+      await submitWithStatus(button, {
+        source: 'quiz', consent: true, // Текст согласия на последнем шаге рядом с кнопкой
         answers: {
           place: optionOf(stepById('place'), state.place).value,
           length: state.length,
@@ -596,13 +589,14 @@
         phone: '+7' + phoneDigits(phone.value),
       });
     } catch (e) {
-      error.textContent = 'Не удалось отправить. Позвоните нам: +7 (8422) 44-55-98';
+      error.textContent = leadError(e);
+      error.scrollIntoView({ block: 'nearest' });
       return;
     } finally {
       el.summary.inert = false;
     }
     error.textContent = '';
-    if (leadSent) goal('quiz_lead');
+    goal('quiz_lead');
     go(DONE, 1);
     try { sessionStorage.removeItem(STORE); } catch (e) { /* хранилище закрыто */ }
   }

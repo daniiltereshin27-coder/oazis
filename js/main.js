@@ -51,23 +51,43 @@
 
   /* ===================== Отправка заявок ===================== */
 
-  /**
-   * Единая точка отправки всех форм сайта.
-   * TODO: подключить CRM или почту. Пока данные только выводятся в консоль и никуда не уходят.
-   * После подтверждения приёма вернуть { ok: true }, при ошибке выбросить исключение.
-   */
-  async function submitLead(data) {
+  const leadErrors = {
+    fields: 'Проверьте телефон, согласие и выбранные ответы.',
+    files: 'Проверьте формат и размер файлов сметы. Можно приложить до 5 файлов по 30 МБ.',
+    limit: 'Сервер не принял такой объём файлов. Попробуйте отправить смету частями.',
+    busy: 'Слишком много попыток. Попробуйте позже или позвоните по номеру +7 (8422) 44-55-98.',
+  };
+  const leadError = (err) => leadErrors[err?.code] || 'Отправка не подтверждена. Попробуйте ещё раз или позвоните по номеру +7 (8422) 44-55-98.';
+
+  async function submitLead({ files = [], ...data }) {
     const utm = {};
     for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
       if (params.has(key)) utm[key] = params.get(key);
     }
-    const lead = { ...data, utm, referrer: document.referrer, time: new Date().toISOString() };
-    console.log('[заявка — заглушка]', lead);
-    return { demo: true };
+    const body = new FormData();
+    body.append('lead', JSON.stringify({
+      ...data, utm, page: location.origin + location.pathname,
+      referrer: document.referrer.split(/[?#]/)[0], fileCount: files.length,
+    }));
+    for (const file of files) body.append('files[]', file, file.name);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), files.length ? 300000 : 35000);
+    try {
+      const response = await fetch('api/lead.php', {
+        method: 'POST', body, signal: controller.signal, mode: 'same-origin', redirect: 'error',
+        headers: { 'X-Oasis-Form': '1' },
+      });
+      if (response.status === 413) throw Object.assign(new Error(), { code: 'limit' });
+      const result = await response.json();
+      if (!response.ok || result?.ok !== true) throw Object.assign(new Error(), { code: result?.error });
+      return result;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const demoNotice = 'Демо-режим. Заявка не отправлена. Для связи позвоните по номеру +7 (8422) 44-55-98.';
 
   async function submitWithStatus(button, data) {
     const controls = $$('input:enabled, button:enabled', button.form);
@@ -86,7 +106,6 @@
     try {
       // Минимальная длительность исключает вспышку индикатора при быстром ответе.
       const [result] = await Promise.all([window.Oasis.submitLead(data), wait(400)]);
-      if (result?.demo === true) return false;
       if (result?.ok !== true) throw new Error('Нет подтверждения приёма заявки');
       setStatus('success', 'Отправлено');
       await wait(650);
@@ -491,6 +510,12 @@
 
   /* ===================== Счётчики в преимуществах ===================== */
 
+  const experience = $('#experience');
+  const years = new Date().getFullYear() - Number($('#start-year').textContent);
+  experience.dataset.countTo = experience.textContent = String(years);
+  const plural = new Intl.PluralRules('ru').select(years);
+  $('#experience-unit').textContent = { one: 'год', few: 'года', many: 'лет' }[plural];
+
   if (!calm && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       for (const { isIntersecting, target } of entries) {
@@ -509,7 +534,7 @@
     $$('[data-count-to]').forEach((el) => io.observe(el));
   }
 
-  /* ===================== Наши работы ===================== */
+  /* ===================== Просмотр фото из альбомов ===================== */
 
   const snapPadding = (track) => parseFloat(getComputedStyle(track).scrollPaddingLeft) || 0;
   // Номер элемента, который сейчас виден в горизонтальной ленте
@@ -528,31 +553,6 @@
     });
   };
 
-  function initWorks() {
-    const list = $('.works__list'), dots = $('.works__dots');
-    const works = $$('.work', list);
-
-    works.forEach((work, i) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.setAttribute('aria-label', `${work.dataset.project}, ${i + 1} из ${works.length}`);
-      dot.onclick = () => slideTo(list, i);
-      dots.append(dot);
-    });
-    const markDot = () => {
-      const now = slideAt(list);
-      [...dots.children].forEach((dot, i) => dot.setAttribute('aria-current', i === now));
-    };
-    list.addEventListener('scroll', markDot, { passive: true });
-    markDot();
-
-    works.forEach((work) => $('.work__zoom', work).addEventListener('click', (e) => {
-      const { project } = work.dataset;
-      openViewer(project, e.currentTarget.dataset.photos.split(' ').map((src) => ({ src, alt: project })));
-    }));
-  }
-
-  // Общий просмотр для карточек работ и альбомов. Загружаем выбранный кадр и соседние.
   function initViewer() {
     const viewer = $('#viewer'), track = $('.viewer__track');
     let photos = [];
@@ -609,28 +609,21 @@
     };
   }
   const openViewer = initViewer();
-  initWorks();
 
   /* ===================== Модалки и формы ===================== */
 
-  function openModal(name) {
+  function openModal(name, opener) {
     const dialog = $('#modal-' + name);
-    $('form', dialog).hidden = false;
+    const form = $('form', dialog);
+    const section = opener?.closest('header, section, footer');
+    form.dataset.entry = opener?.matches('.size__more') ? 'large' : section?.id || section?.localName || '';
+    form.hidden = false;
     $('.modal__done', dialog).hidden = true;
     dialog.showModal();
   }
-  // Форма «Хочу такой же» показывает выбранный объект, его название уходит в заявку
-  function fillSimilar(work) {
-    const dialog = $('#modal-similar'), photo = $('img', work);
-    $('.similar img', dialog).src = photo.currentSrc || photo.src;
-    $('.similar b', dialog).textContent = work.dataset.project;
-    $('.similar span', dialog).textContent = $('dd', work).textContent + ', ' + $('.work__price', work).lastChild.textContent.trim();
-    $('[name="project"]', dialog).value = work.dataset.project;
-  }
   document.addEventListener('click', (e) => {
     const opener = e.target.closest('[data-open]');
-    if (opener?.dataset.open === 'similar') fillSimilar(opener.closest('.work'));
-    if (opener) openModal(opener.dataset.open);
+    if (opener) openModal(opener.dataset.open, opener);
     if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
     // Заглушки ссылок не должны прокручивать страницу вверх
     if (e.target.closest('a[href="#"]')) e.preventDefault();
@@ -667,7 +660,9 @@
     input.addEventListener('change', () => {
       let error = '';
       for (const file of input.files) {
-        if (file.size > MAX_SIZE) error = `Файл «${file.name}» больше 30 МБ`;
+        if (!input.accept.split(',').includes('.' + file.name.split('.').pop().toLowerCase())) error = 'Выберите PDF, документ Word или Excel, текстовый файл или фотографию.';
+        else if (!file.size) error = 'Пустой файл. Выберите другой файл сметы.';
+        else if (file.size > MAX_SIZE) error = `Файл «${file.name}» больше 30 МБ`;
         else if (files.length >= MAX_FILES) error = 'Можно прикрепить до 5 файлов';
         else files.push(file);
       }
@@ -681,8 +676,6 @@
   $$('.form').forEach((form) => {
     const errorBox = $('.form__error', form);
     const done = $('.modal__done', form.parentElement);
-    const message = $('p', done);
-    const successMessage = message.textContent;
     const showError = (text, input) => {
       errorBox.textContent = text;
       if (text) errorBox.scrollIntoView({ block: 'nearest' });
@@ -700,37 +693,35 @@
       e.preventDefault();
       const button = $('[type="submit"]', form);
       if (button.disabled) return;
-      const { phone, channel, consent, project } = form.elements;
+      const { phone, channel, consent } = form.elements;
       const attached = files.get();
       if (attached && !attached.length) return showError('Прикрепите файл со сметой', $('input[type="file"]', form));
       if (phoneDigits(phone.value).length !== 10) return showError('Укажите телефон полностью — 10 цифр после +7', phone);
       if (!consent.checked) return showError('Нужно согласие на обработку данных', consent);
 
       try {
-        const sent = await submitWithStatus(button, {
+        await submitWithStatus(button, {
           source: form.dataset.source,
+          entry: form.dataset.entry,
           phone: '+7' + phoneDigits(phone.value),
           channel: channel.value,
           consent: true,
-          ...(project && { project: project.value }),
           ...(attached && { files: attached }),
         });
-        if (sent) goal({ compare: 'smeta_lead', similar: 'similar_lead' }[form.dataset.source] || 'callback_lead');
+        goal(form.dataset.source === 'compare' ? 'smeta_lead' : 'callback_lead');
         form.reset();
         files.clear();
         form.hidden = true;
         showError('');
-        $('svg', done).toggleAttribute('hidden', !sent);
-        message.textContent = sent ? successMessage : demoNotice;
         done.hidden = false;
         done.focus();
       } catch (err) {
-        showError('Не удалось отправить. Позвоните нам: +7 (8422) 44-55-98');
+        showError(leadError(err));
       }
     });
   });
   $$('[data-phone]').forEach(attachPhoneMask);
 
   // Общие функции для следующих блоков
-  window.Oasis = { submitLead, submitWithStatus, demoNotice, phoneDigits, formatPhone, attachPhoneMask, openModal, openViewer, theme, goal };
+  window.Oasis = { submitLead, submitWithStatus, leadError, phoneDigits, formatPhone, attachPhoneMask, openModal, openViewer, theme, goal };
 })();
