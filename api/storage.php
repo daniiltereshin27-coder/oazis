@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Файлы крупных смет находятся вне каталога сайта. Ссылка действует семь суток.
+const SITE_HOST = 'xn--73-6kc2af7ay.xn--p1ai';
 const LINK_TTL = 7 * 86400;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -47,7 +48,7 @@ function storeEstimate(array $file, array &$saved): string
     if (!file_put_contents($path . '.json', json_encode($file['name'], JSON_THROW_ON_ERROR))) {
         throw new RuntimeException('Cannot save filename');
     }
-    $site = rtrim(getenv('OASIS_SITE') ?: 'https://freebankcard.ru', '/');
+    $site = rtrim(getenv('OASIS_SITE') ?: 'https://' . SITE_HOST, '/');
     return $site . '/api/download.php?file=' . $token;
 }
 

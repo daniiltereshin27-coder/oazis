@@ -738,8 +738,6 @@ html:has(.album[open], .viewer[open]) { overflow: hidden; }
 .faq__more .btn { min-height: 52px; font-size: 17px; }
 .faq__more .btn--outline:not(:hover, :active) { background: var(--quiz-foot); }
 .faq__more .btn svg { width: 24px; height: 24px; }
-/* Заглушка: данные нужно уточнить */
-.todo { padding: 1px 6px; border-radius: 5px; background: #FFE27A; color: #3D2F00; }
 
 /* ===== Закреплённая панель и cookie ===== */
 .callbar { display: none; }

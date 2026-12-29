@@ -91,8 +91,8 @@ function mailer(): PHPMailer
     $mail = new PHPMailer(true);
     $mail->CharSet = 'UTF-8';
     $mail->Encoding = 'base64';
-    $mail->Hostname = 'freebankcard.ru';
-    $mail->setFrom(getenv('OASIS_FROM') ?: 'noreply@freebankcard.ru', 'Оазис');
+    $mail->Hostname = SITE_HOST;
+    $mail->setFrom(getenv('OASIS_FROM') ?: 'noreply@' . SITE_HOST, 'Оазис');
     $mail->addAddress(RECIPIENT);
     if ($host = getenv('OASIS_SMTP_HOST')) {
         $mail->isSMTP();

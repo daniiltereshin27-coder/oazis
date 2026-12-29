@@ -601,6 +601,8 @@
     try { sessionStorage.removeItem(STORE); } catch (e) { /* хранилище закрыто */ }
   }
 
+  // Переход между вопросами не является отправкой формы для Метрики.
+  el.next.addEventListener('click', () => { if (!moving) next(); });
   el.form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (moving) return;

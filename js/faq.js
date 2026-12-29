@@ -5,10 +5,10 @@
   const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
   const items = window.FAQ_CONFIG;
 
-  const html = items.map(({ q, a, todo }, i) => `
+  const html = items.map(({ q, a }, i) => `
 <div class="faq__item">
   <h3><button class="faq__q" type="button" id="faq-q${i + 1}" aria-expanded="false" aria-controls="faq-a${i + 1}">${q}<span class="faq__sign" aria-hidden="true"></span></button></h3>
-  <div class="faq__a" id="faq-a${i + 1}" role="region" aria-labelledby="faq-q${i + 1}"><div><p>${a.replace(LINK, '<a href="$2">$1</a>')}${todo ? ` <mark class="todo">[${todo}]</mark>` : ''}</p></div></div>
+  <div class="faq__a" id="faq-a${i + 1}" role="region" aria-labelledby="faq-q${i + 1}"><div><p>${a.replace(LINK, '<a href="$2">$1</a>')}</p></div></div>
 </div>`).join('');
 
   const schema = JSON.stringify({

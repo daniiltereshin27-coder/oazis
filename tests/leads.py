@@ -41,6 +41,7 @@ def submit(source, status=200, files=(), **fields):
         assert not letter.exists()
         return
     mail = message_from_bytes(letter.read_bytes(), policy=policy.default)
+    assert mail['From'].addresses[0].addr_spec == 'noreply@xn--73-6kc2af7ay.xn--p1ai'
     assert mail['To'] == 'oazis_ul@mail.ru'
     text = mail.get_body().get_content()
     assert all(v in text for v in ['+70000000000', 'MAX', 'utm_source: test', 'Согласие'])
@@ -72,6 +73,7 @@ def check():
     text, attachments = submit('compare', files=large)
     assert not attachments
     path = re.search(r'/api/download.php\?file=[0-9a-f]{64}', text).group()
+    assert 'https://xn--73-6kc2af7ay.xn--p1ai' + path in text
     assert request('GET', path, 200) == large[0][1]
     os.utime(next(storage.glob('*.bin')), (1, 1))
     request('GET', path, 404)
@@ -93,7 +95,7 @@ with tempfile.TemporaryDirectory() as work:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
     env = dict(os.environ, TEST_DIR=work, OASIS_STORAGE=str(storage), OASIS_FROM='',
-               OASIS_SITE=f'http://127.0.0.1:{port}', OASIS_SMTP_HOST='')
+               OASIS_SITE='', OASIS_SMTP_HOST='')
     server = subprocess.Popen([php, '-d', f'sys_temp_dir={work}', '-d', 'upload_max_filesize=30M',
                                '-d', 'post_max_size=155M', '-d', 'sendmail_path=/bin/sh ' + shlex.quote(str(capture)),
                                '-S', f'127.0.0.1:{port}', '-t', 'dist'], env=env)

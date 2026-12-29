@@ -21,33 +21,7 @@
     [0.4640, 0.4150],
   ];
 
-  /* ===================== Яндекс Метрика ===================== */
-
-  const counterOn = !!CFG.COUNTER_ID && location.hostname.replace(/^www\./, '') === CFG.COUNTER_HOST;
-  if (counterOn) {
-    // Очередь принимает цели сразу, сам скрипт загружается после страницы
-    window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
-    window.ym.l = Date.now();
-    window.ym(CFG.COUNTER_ID, 'init', { webvisor: true, clickmap: true, trackLinks: true, accurateTrackBounce: true });
-    const load = () => {
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = 'https://mc.yandex.ru/metrika/tag.js';
-      document.head.append(script);
-    };
-    if (document.readyState === 'complete') load(); else addEventListener('load', load, { once: true });
-  }
-
-  function goal(name, data) {
-    if (counterOn) window.ym(CFG.COUNTER_ID, 'reachGoal', name, data);
-  }
-
-  document.addEventListener('click', (e) => {
-    const link = e.target.closest('a[href]');
-    if (!link) return;
-    if (link.protocol === 'tel:') goal('click_phone');
-    else if (['t.me', 'wa.me', 'max.ru'].includes(link.hostname)) goal('click_messenger');
-  });
+  const goal = window.oasisGoal || (() => {});
 
   /* ===================== Отправка заявок ===================== */
 
@@ -650,7 +624,7 @@
         const li = document.createElement('li'), name = document.createElement('span'), del = document.createElement('button');
         name.textContent = file.name;
         del.type = 'button';
-        del.setAttribute('aria-label', 'Убрать файл ' + file.name);
+        del.setAttribute('aria-label', 'Убрать файл №' + (i + 1));
         del.innerHTML = '<svg aria-hidden="true"><use href="#i-close"/></svg>';
         del.onclick = () => { files.splice(i, 1); render(); showError(''); };
         li.append(name, del);
@@ -662,7 +636,7 @@
       for (const file of input.files) {
         if (!input.accept.split(',').includes('.' + file.name.split('.').pop().toLowerCase())) error = 'Выберите PDF, документ Word или Excel, текстовый файл или фотографию.';
         else if (!file.size) error = 'Пустой файл. Выберите другой файл сметы.';
-        else if (file.size > MAX_SIZE) error = `Файл «${file.name}» больше 30 МБ`;
+        else if (file.size > MAX_SIZE) error = 'Размер файла превышает 30 МБ.';
         else if (files.length >= MAX_FILES) error = 'Можно прикрепить до 5 файлов';
         else files.push(file);
       }

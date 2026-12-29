@@ -10,9 +10,9 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Бассейн под ключ в Ульяновске — расчёт стоимости | Оазис">
   <meta property="og:description" content="Рассчитаем стоимость бассейна под ключ с точностью до рубля. Фиксированная смета, гарантия 5 лет, 40+ бассейнов за прошлый год. Ульяновск и Поволжье.">
-  <meta property="og:url" content="https://freebankcard.ru/">
-  <meta property="og:image" content="https://freebankcard.ru/img/og.jpg">
-  <link rel="canonical" href="https://freebankcard.ru/">
+  <meta property="og:url" content="https://xn--73-6kc2af7ay.xn--p1ai/">
+  <meta property="og:image" content="https://xn--73-6kc2af7ay.xn--p1ai/img/og.jpg">
+  <link rel="canonical" href="https://xn--73-6kc2af7ay.xn--p1ai/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -23,6 +23,7 @@
   <link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/variants/hero-day-portrait.avif" as="image" type="image/avif" media="(max-width: 430px) and (max-aspect-ratio: 11/20)" fetchpriority="high">
+  <script src="js/metrika.js" defer></script>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/quiz-config.js" defer></script>
   <script src="js/main.js" defer></script>
@@ -32,6 +33,7 @@
   <script src="js/quiz.js" defer></script>
 </head>
 <body>
+<noscript><div><img src="https://mc.yandex.ru/watch/109981607" style="position:absolute; left:-9999px;" alt=""></div></noscript>
 
 <!-- Иконки -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -268,7 +270,7 @@
 
       <div class="quiz__grid">
         <div class="quiz__panel">
-          <form class="quiz__form" method="post" novalidate>
+          <form class="quiz__form" id="quiz-form" name="quiz" method="post" novalidate>
             <div class="quiz__stage"></div>
             <div class="quiz__foot">
               <div class="quiz__progress">
@@ -276,7 +278,7 @@
                 <div class="quiz__bar" role="progressbar" aria-label="Прогресс" aria-valuemin="0" aria-valuemax="100"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
               <button class="round quiz__back" type="button" aria-label="Назад" hidden><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-              <button class="btn btn--primary quiz__next" type="submit" disabled><span>Далее</span> <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <button class="btn btn--primary quiz__next" type="button" disabled><span>Далее</span> <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
           </form>
           <p class="vh quiz__live" aria-live="polite"></p>
@@ -371,7 +373,7 @@
     </div>
     <address>
       <h2 class="footer__title">Адрес и почта</h2>
-      <p><a href="https://yandex.ru/maps/?text=%D0%A3%D0%BB%D1%8C%D1%8F%D0%BD%D0%BE%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%A4%D0%B5%D0%B4%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D0%B8%2C%20105" target="_blank" rel="noopener">г.&nbsp;Ульяновск,<br>ул.&nbsp;Федерации, д.&nbsp;105</a></p>
+      <p><a href="https://yandex.ru/maps/?text=%D0%A3%D0%BB%D1%8C%D1%8F%D0%BD%D0%BE%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%A4%D0%B5%D0%B4%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D0%B8%2C%20105%2F46" target="_blank" rel="noopener">г.&nbsp;Ульяновск,<br>ул.&nbsp;Федерации, д.&nbsp;105/46,<br>офис&nbsp;15</a></p>
       <p><a href="mailto:oazis_ul@mail.ru">oazis_ul@mail.ru</a></p>
     </address>
     <div>
@@ -386,7 +388,7 @@
     </div>
   </div>
   <div class="wrap footer__bottom">
-    <p>© 2008–2026 Компания «Оазис»</p>
+    <p>© 2008–2026 Компания «Оазис»<br>ООО «СТРОЙСЕРВИС АС»<br>ИНН 7300038640</p>
     <p>Сайт носит исключительно информационный характер и&nbsp;не&nbsp;является публичной офертой, определяемой положениями ГК&nbsp;РФ.</p>
     <p>
       <a href="/privacy" target="_blank">Политика обработки персональных данных</a><br>
@@ -410,7 +412,7 @@
 <!-- ===== Модалка «Заказать звонок» ===== -->
 <dialog class="modal" id="modal-callback" aria-labelledby="callback-title">
   <button class="modal__close" type="button" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
-  <form class="form" method="post" data-source="callback" novalidate>
+  <form class="form" id="callback-form" name="callback" method="post" data-source="callback" novalidate>
     <h2 class="modal__title" tabindex="-1" autofocus id="callback-title">Заказать звонок</h2>
     <label class="field"><span>Телефон</span><input class="ym-disable-keys" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" data-phone required></label>
     <fieldset class="choice">
@@ -452,10 +454,10 @@
 <!-- ===== Модалка «Сравнить мою смету» ===== -->
 <dialog class="modal" id="modal-compare" aria-labelledby="compare-title">
   <button class="modal__close" type="button" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
-  <form class="form" method="post" data-source="compare" novalidate>
+  <form class="form" id="compare-form" name="compare" method="post" data-source="compare" novalidate>
     <h2 class="modal__title" tabindex="-1" autofocus id="compare-title">Пришлите смету — сравним</h2>
     <div class="files">
-      <label class="files__drop"><input type="file" name="files" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,.heic,.heif"><svg aria-hidden="true"><use href="#i-clip"/></svg><span><b>Прикрепить файлы</b><small>PDF, Word, Excel, текст или фото · до 5 файлов по 30 МБ</small></span></label>
+      <label class="files__drop"><input class="ym-disable-keys" type="file" name="files" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,.heic,.heif"><svg aria-hidden="true"><use href="#i-clip"/></svg><span><b>Прикрепить файлы</b><small>PDF, Word, Excel, текст или фото · до 5 файлов по 30 МБ</small></span></label>
       <ul class="files__list ym-hide-content"></ul>
     </div>
     <fieldset class="choice">

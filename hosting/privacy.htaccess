@@ -2,7 +2,12 @@
 # Если на хостинге уже есть .htaccess, добавьте правила в него, а не заменяйте файл.
 <IfModule mod_rewrite.c>
 RewriteEngine On
-RewriteRule ^privacy/?$ privacy.html [L]
+# Основное зеркало — https://оазис73.рф, HTTPS уже включён на хостинге.
+RewriteCond %{HTTP_HOST} ^www\.xn--73-6kc2af7ay\.xn--p1ai$ [NC]
+RewriteRule ^ https://xn--73-6kc2af7ay.xn--p1ai%{REQUEST_URI} [R=308,L,NE]
+RewriteRule ^$ index.html [L]
+RewriteRule ^privacy/$ https://xn--73-6kc2af7ay.xn--p1ai/privacy [R=301,L]
+RewriteRule ^privacy$ privacy.html [L]
 </IfModule>
 <IfModule mod_headers.c>
 <FilesMatch "\.html$">

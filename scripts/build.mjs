@@ -22,7 +22,10 @@ for (const dir of ['fonts', 'img']) {
 }
 const css = await readFile('css/style.css', 'utf8');
 const style = await transform(css.replaceAll('../fonts/', 'fonts/'), { ...options, loader: 'css' });
+// Вставляем очередь счётчика в head без дополнительного сетевого запроса.
+const metrika = await transform(await readFile('js/metrika.js', 'utf8'), options);
 const page = async (file) => (await readFile(file, 'utf8')).replace('<link rel="stylesheet" href="css/style.css">', () => '<style>' + style.code + '</style>')
+  .replace('<script src="js/metrika.js" defer></script>', () => '<script>' + metrika.code + '</script>')
   .replace(/<!--[^]*?-->/g, '').replace(/\n[ \t]+/g, '\n');
 
 // Хостинг хранит скрипты в кеше браузера неделю. Версия в адресе меняется вместе с содержимым,
@@ -32,7 +35,7 @@ const versioned = (text) => text.replace(/js\/([\w-]+\.js)(?=["'`])/g, (path, fi
   if (!versions[file]) throw new Error('Нет версии для ' + path);
   return path + '?v=' + versions[file];
 });
-const scripts = (await readdir('js')).filter((file) => file.endsWith('.js'));
+const scripts = (await readdir('js')).filter((file) => file.endsWith('.js') && file !== 'metrika.js');
 // main.js сам подключает ripple.js, поэтому обрабатывается последним
 for (const file of scripts.sort((a, b) => (a === 'main.js') - (b === 'main.js'))) {
   let { code } = await transform(await readFile('js/' + file, 'utf8'), options);
